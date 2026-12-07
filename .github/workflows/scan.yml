@@ -50,14 +50,14 @@ jobs:
           [[ -n "$CALLBACK_URL" ]] || { echo "Variable CALLBACK_URL belum diisi"; exit 1; }
 
       - name: Ambil skrip scanner
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: tool
           sparse-checkout: scanner
           persist-credentials: false
 
       - name: Ambil repo yang di-scan
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: ${{ inputs.repo }}
           ref: ${{ inputs.sha }}
