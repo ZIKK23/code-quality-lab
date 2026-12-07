@@ -119,7 +119,7 @@ npm run build
 - Repo yang di-scan harus **publik**.
 - Satu scan aktif per orang, maksimal 20 scan per hari.
 - Smell seperti Feature Envy, Shotgun Surgery, atau Data Clumps tidak terdeteksi SonarQube. Halaman hasil menampilkannya sebagai daftar "perlu dianalisis manual".
-- Trivy dipin ke versi **0.69.3**. Rilis 0.69.4 dan tag `trivy-action` sempat dibajak pada Maret 2026, jadi jangan diganti ke `aquasecurity/trivy-action`.
+- Trivy dipakai versi **0.77.0**, dikunci dengan digest image. Versi 0.69.4–0.69.6 dan tag `trivy-action` sempat dibajak pada Maret 2026; kalau mau naik versi, ambil dari halaman rilis resmi GitHub dan perbarui digest-nya. Jangan pakai `aquasecurity/trivy-action`.
 - Supabase Free menjeda project setelah seminggu tidak dipakai. Buka dashboard Supabase untuk mengaktifkannya lagi.
 
 ## Struktur

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Delegated: Next.js 16 (App Router, TypeScript, Tailwind 4) on Vercel Hobby, Supabase Free (Postgres, Auth via GitHub OAuth), GitHub Actions in a public repo as the scan engine (SonarQube Community + Trivy 0.69.3). Chosen because every piece is free and nothing sleeps except Supabase after a week of inactivity.
+Delegated: Next.js 16 (App Router, TypeScript, Tailwind 4) on Vercel Hobby, Supabase Free (Postgres, Auth via GitHub OAuth), GitHub Actions in a public repo as the scan engine (SonarQube Community + Trivy 0.77.0). Chosen because every piece is free and nothing sleeps except Supabase after a week of inactivity.
 
 ## Users
 

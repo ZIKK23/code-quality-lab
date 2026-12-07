@@ -11,8 +11,10 @@ import { compactIssues, compactMeasures, compactTrivy, sendCallback } from "./li
 const SONAR = "http://localhost:9000";
 const PROJECT = "scan";
 const SCANNER_IMAGE = "sonarsource/sonar-scanner-cli:11";
-// Trivy dipin ke 0.69.3: rilis 0.69.4 dan tag trivy-action sempat dibajak (Maret 2026).
-const TRIVY_IMAGE = "aquasec/trivy:0.69.3";
+// Trivy 0.77.0 (rilis resmi, immutable, 1 Des 2026), dikunci pakai digest supaya tag yang
+// ditimpa tidak ikut terpakai. Versi 0.69.4-0.69.6 dan tag trivy-action sempat dibajak (Maret 2026).
+const TRIVY_IMAGE =
+  "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36";
 
 const EXCLUSIONS = [
   "**/vendor/**",

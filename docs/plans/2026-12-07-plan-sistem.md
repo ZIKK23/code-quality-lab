@@ -112,7 +112,7 @@ assessments    submission_id, assistant_id, rubric_id, scores(json), total
 | Database, login, file laporan | **Supabase Free** (Postgres 0.5 GB, storage 1 GB, Auth) | Gratis. Catatan: project dijeda kalau tidak aktif seminggu, tapi selama semester aktif aman |
 | Mesin scan | **GitHub Actions** di repo **publik** milik asisten | Menit runner untuk repo publik gratis tanpa batas. Runner punya RAM cukup untuk menjalankan SonarQube sementara |
 | Code smell + technical debt | **SonarQube Community** (container sementara di runner) | Mendukung PHP & JS/TS, mengeluarkan `sqale_index` (debt dalam menit) |
-| Security | **Trivy 0.69.3** (image Docker dipin) | Versi aman. Tag `trivy-action`/`setup-trivy` sempat dibajak Maret 2026, jadi **tidak dipakai** |
+| Security | **Trivy 0.77.0** (image Docker dikunci digest) | Rilis resmi terbaru. Versi 0.69.4–0.69.6 dan tag `trivy-action`/`setup-trivy` sempat dibajak Maret 2026, jadi action itu **tidak dipakai** |
 
 Laravel + Filament dibatalkan karena hosting PHP gratis yang layak hampir tidak ada.
 
