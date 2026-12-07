@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { compactIssues, compactMeasures, compactTrivy, sendCallback } from "./lib.mjs";
+import { analyzeGitHistory, compactIssues, compactMeasures, compactTrivy, GIT_LIMITS, sendCallback } from "./lib.mjs";
 
 const SONAR = "http://localhost:9000";
 const PROJECT = "scan";
@@ -207,6 +207,19 @@ function runTrivy() {
   return JSON.parse(output.toString() || "{}");
 }
 
+function runGitHistory() {
+  // Riwayat diambil sampai commit yang di-scan saja (HEAD = SHA target).
+  const git = (args) =>
+    execFileSync("git", ["-C", target, ...args], { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).toString();
+  try {
+    const existing = new Set(git(["ls-files"]).split("\n").filter(Boolean));
+    const log = git(["log", "--no-merges", "--name-only", "--format=@@@%aE", `-n${GIT_LIMITS.maxCommits}`]);
+    return analyzeGitHistory(log, existing);
+  } catch {
+    return null; // riwayat tidak tersedia: scan tetap lanjut
+  }
+}
+
 async function main() {
   if (!target || !scanId) throw new Error("Pemakaian: SCAN_ID=... node run-scan.mjs <folder>");
 
@@ -229,6 +242,9 @@ async function main() {
   );
   const { issues, truncated } = compactIssues(await fetchIssues(), PROJECT);
 
+  log("menganalisis riwayat git…");
+  const git = runGitHistory();
+
   log("menjalankan Trivy…");
   const trivy = compactTrivy(runTrivy());
 
@@ -241,6 +257,7 @@ async function main() {
     issues,
     issues_truncated: truncated,
     trivy,
+    git,
   });
   log("selesai");
 }

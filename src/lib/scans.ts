@@ -1,5 +1,6 @@
 import "server-only";
 import { demoFindings, demoScans, isDemo } from "@/lib/demo";
+import type { GitHistory } from "@/lib/scan-payload";
 import { createClient } from "@/lib/supabase/server";
 
 export type ScanStatus = "queued" | "running" | "done" | "failed";
@@ -34,6 +35,8 @@ export type Scan = {
   issues_truncated: boolean;
   vuln_counts: Record<string, number> | null;
   trivy: TrivyItem[] | null;
+  /** Kolom baru; undefined kalau migrasi belum dijalankan. */
+  git_history?: GitHistory | null;
   created_at: string;
   started_at: string | null;
   finished_at: string | null;

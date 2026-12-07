@@ -61,6 +61,9 @@ create table if not exists public.scans (
   vuln_counts   jsonb,                  -- {"CRITICAL":0,"HIGH":2,...}
   trivy         jsonb,                  -- daftar ringkas temuan Trivy
 
+  -- analisis riwayat git (file yang sering berubah bersama + hotspot)
+  git_history   jsonb,
+
   created_at    timestamptz not null default now(),
   started_at    timestamptz,
   finished_at   timestamptz

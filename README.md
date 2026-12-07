@@ -35,6 +35,7 @@ git push -u origin main
 
 1. Supabase → **New project**. Simpan password database-nya.
 2. **SQL Editor** → New query → paste isi [`supabase/schema.sql`](supabase/schema.sql) → **Run**.
+   Database yang dibuat sebelum fitur riwayat git cukup menjalankan file di [`supabase/migrations/`](supabase/migrations/).
 3. **Project Settings → API Keys**: catat *Project URL*, *publishable key*, dan *secret key*.
 
 ### 3. Buat GitHub OAuth App (untuk tombol "Masuk dengan GitHub")

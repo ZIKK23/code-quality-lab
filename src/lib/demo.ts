@@ -105,6 +105,20 @@ export const demoScans: Scan[] = [
     duplicated_lines_density: 2.1,
     duplicated_blocks: 3,
     vuln_counts: { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 0, UNKNOWN: 0 },
+    git_history: {
+      commits: 86,
+      skipped_large: 2,
+      coupling: [
+        { a: "app/Http/Controllers/PeminjamanController.php", b: "app/Models/Peminjaman.php", shared: 9, degree: 75 },
+        { a: "app/Http/Controllers/PeminjamanController.php", b: "resources/views/peminjaman/index.blade.php", shared: 7, degree: 64 },
+        { a: "app/Models/Buku.php", b: "app/Services/DendaService.php", shared: 5, degree: 56 },
+      ],
+      hotspots: [
+        { file: "app/Http/Controllers/PeminjamanController.php", revisions: 14, authors: 4, partners: 11 },
+        { file: "app/Models/Peminjaman.php", revisions: 10, authors: 3, partners: 6 },
+        { file: "routes/web.php", revisions: 9, authors: 4, partners: 12 },
+      ],
+    },
     trivy: [
       { kind: "vuln", id: "CVE-2025-21617", severity: "HIGH", title: "guzzlehttp/guzzle: cookie domain bypass", target: "composer.lock", pkg: "guzzlehttp/guzzle", installed: "7.4.5", fixed: "7.5.0" },
       { kind: "vuln", id: "CVE-2024-4068", severity: "MEDIUM", title: "braces: unbounded memory allocation", target: "package-lock.json", pkg: "braces", installed: "3.0.2", fixed: "3.0.3" },

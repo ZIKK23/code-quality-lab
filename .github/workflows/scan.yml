@@ -63,7 +63,7 @@ jobs:
           ref: ${{ inputs.sha }}
           path: target
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0 # riwayat lengkap untuk analisis change coupling
 
       - name: Scan (SonarQube + Trivy)
         env:

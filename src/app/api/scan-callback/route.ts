@@ -1,5 +1,5 @@
 import { env } from "@/lib/env";
-import { isScanPayload, verifySignature } from "@/lib/scan-payload";
+import { isScanPayload, sanitizeGitHistory, verifySignature } from "@/lib/scan-payload";
 import { createAdminClient } from "@/lib/supabase/server";
 
 // Dipanggil oleh workflow GitHub Actions (bukan oleh browser).
@@ -91,6 +91,13 @@ export async function POST(request: Request) {
       finished_at: now,
     })
     .eq("id", scan.id);
+
+  // Disimpan terpisah: kalau kolom git_history belum ada di database, hasil scan lain tetap tersimpan.
+  const git = sanitizeGitHistory(payload.git);
+  if (git) {
+    const { error } = await db.from("scans").update({ git_history: git }).eq("id", scan.id);
+    if (error) console.error("git_history tidak tersimpan:", error.message);
+  }
 
   return Response.json({ ok: true, stored: rows.length });
 }

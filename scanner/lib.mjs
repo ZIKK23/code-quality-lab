@@ -105,6 +105,93 @@ export function compactTrivy(report) {
   return { counts, items: items.slice(0, 500) };
 }
 
+// ---------------------------------------------------------------------------
+// Analisis riwayat git (change coupling, gaya code-maat / Adam Tornhill).
+// - File yang sering berubah BERSAMAAN → kandidat Shotgun Surgery.
+// - File yang paling sering diubah, oleh banyak orang, bersama banyak file lain
+//   → kandidat Divergent Change.
+// Hasilnya kandidat untuk dicek manual, bukan vonis.
+
+const SOURCE_FILE = /\.(php|js|jsx|mjs|cjs|ts|tsx|vue)$/i;
+const IGNORED_PATH =
+  /(^|\/)(vendor|node_modules|tests?|__tests__|dist|build|\.next|storage|public|bootstrap\/cache|database\/migrations)\//i;
+const IGNORED_NAME = /(\.test\.|\.spec\.|Test\.php$|\.min\.js$|\.d\.ts$|\.config\.(js|mjs|cjs|ts)$)/i;
+
+export const GIT_LIMITS = {
+  maxCommits: 1000, // commit terbaru yang dibaca
+  maxChangeset: 30, // commit yang menyentuh >30 file (format massal, init) diabaikan
+  minShared: 3, // minimal berubah bersama 3 kali
+  minDegree: 50, // minimal 50% dari rata-rata revisi kedua file
+  minRevisions: 5, // hotspot: minimal 5 commit
+  maxPairs: 15,
+  maxHotspots: 10,
+};
+
+export function isAnalyzedSource(path) {
+  return SOURCE_FILE.test(path) && !IGNORED_PATH.test(path) && !IGNORED_NAME.test(path);
+}
+
+/**
+ * logText: keluaran `git log --no-merges --name-only --format=@@@%aE`.
+ * existing: Set path yang masih ada di commit yang di-scan (`git ls-files`).
+ */
+export function analyzeGitHistory(logText, existing, limits = GIT_LIMITS) {
+  const commits = [];
+  for (const block of String(logText).split("@@@").slice(1)) {
+    const [author, ...lines] = block.split("\n");
+    const files = [...new Set(lines.map((l) => l.trim()).filter((f) => f && existing.has(f) && isAnalyzedSource(f)))];
+    if (files.length) commits.push({ author: author.trim().toLowerCase(), files });
+  }
+
+  const revisions = new Map();
+  const authors = new Map();
+  const partners = new Map();
+  const shared = new Map();
+  let skipped = 0;
+
+  for (const { author, files } of commits) {
+    if (files.length > limits.maxChangeset) {
+      skipped += 1;
+      continue;
+    }
+    for (const f of files) {
+      revisions.set(f, (revisions.get(f) ?? 0) + 1);
+      if (!authors.has(f)) authors.set(f, new Set());
+      authors.get(f).add(author);
+      if (!partners.has(f)) partners.set(f, new Set());
+      for (const g of files) if (g !== f) partners.get(f).add(g);
+    }
+    const sorted = [...files].sort();
+    for (let i = 0; i < sorted.length; i++) {
+      for (let j = i + 1; j < sorted.length; j++) {
+        const key = `${sorted[i]}\u0000${sorted[j]}`;
+        shared.set(key, (shared.get(key) ?? 0) + 1);
+      }
+    }
+  }
+
+  const coupling = [];
+  for (const [key, count] of shared) {
+    if (count < limits.minShared) continue;
+    const [a, b] = key.split("\u0000");
+    const degree = Math.round((count / ((revisions.get(a) + revisions.get(b)) / 2)) * 100);
+    if (degree >= limits.minDegree) coupling.push({ a, b, shared: count, degree });
+  }
+  coupling.sort((x, y) => y.shared - x.shared || y.degree - x.degree || x.a.localeCompare(y.a));
+
+  const hotspots = [...revisions]
+    .filter(([, n]) => n >= limits.minRevisions)
+    .map(([file, n]) => ({ file, revisions: n, authors: authors.get(file).size, partners: partners.get(file).size }))
+    .sort((x, y) => y.revisions - x.revisions || y.partners - x.partners || x.file.localeCompare(y.file));
+
+  return {
+    commits: commits.length - skipped,
+    skipped_large: skipped,
+    coupling: coupling.slice(0, limits.maxPairs),
+    hotspots: hotspots.slice(0, limits.maxHotspots),
+  };
+}
+
 export function sign(body, secret) {
   return `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
 }

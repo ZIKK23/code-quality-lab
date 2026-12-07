@@ -19,7 +19,36 @@ export type ScanPayload =
       issues: PayloadIssue[];
       issues_truncated: boolean;
       trivy: TrivySummary;
+      git?: GitHistory | null;
     };
+
+/** Hasil analisis riwayat git (change coupling). Kandidat, bukan vonis. */
+export type GitHistory = {
+  commits: number;
+  skipped_large: number;
+  coupling: { a: string; b: string; shared: number; degree: number }[];
+  hotspots: { file: string; revisions: number; authors: number; partners: number }[];
+};
+
+/** Saring data riwayat git dari callback: tipe dan ukuran dibatasi. */
+export function sanitizeGitHistory(value: unknown): GitHistory | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as Record<string, unknown>;
+  const int = (n: unknown) => (Number.isFinite(n) ? Math.max(0, Math.round(n as number)) : 0);
+  const str = (s: unknown) => String(s ?? "").slice(0, 500);
+  const list = (l: unknown) => (Array.isArray(l) ? l.slice(0, 20) : []) as Record<string, unknown>[];
+  return {
+    commits: int(v.commits),
+    skipped_large: int(v.skipped_large),
+    coupling: list(v.coupling).map((c) => ({ a: str(c.a), b: str(c.b), shared: int(c.shared), degree: int(c.degree) })),
+    hotspots: list(v.hotspots).map((h) => ({
+      file: str(h.file),
+      revisions: int(h.revisions),
+      authors: int(h.authors),
+      partners: int(h.partners),
+    })),
+  };
+}
 
 export type PayloadIssue = {
   rule: string;

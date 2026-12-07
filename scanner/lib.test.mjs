@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import {
+  analyzeGitHistory,
   compactIssues,
   compactMeasures,
   compactTrivy,
   effortToMinutes,
   fingerprint,
+  isAnalyzedSource,
   MAX_ISSUES,
   sign,
 } from "./lib.mjs";
@@ -104,4 +106,50 @@ test("sign cocok dengan HMAC yang dicek web app", () => {
   const body = JSON.stringify({ a: 1 });
   const expected = createHmac("sha256", "rahasia").update(body).digest("hex");
   assert.equal(sign(body, "rahasia"), `sha256=${expected}`);
+});
+
+test("isAnalyzedSource hanya menghitung kode aplikasi", () => {
+  assert.equal(isAnalyzedSource("app/Http/Controllers/OrderController.php"), true);
+  assert.equal(isAnalyzedSource("src/components/Cart.tsx"), true);
+  assert.equal(isAnalyzedSource("tests/Feature/OrderTest.php"), false);
+  assert.equal(isAnalyzedSource("src/cart.test.ts"), false);
+  assert.equal(isAnalyzedSource("vendor/laravel/x.php"), false);
+  assert.equal(isAnalyzedSource("database/migrations/2024_create.php"), false);
+  assert.equal(isAnalyzedSource("README.md"), false);
+  assert.equal(isAnalyzedSource("next.config.ts"), false);
+});
+
+test("analyzeGitHistory menemukan file yang sering berubah bersama dan hotspot", () => {
+  const commit = (author, ...files) => `@@@${author}
+
+${files.join("\n")}
+`;
+  const log = [
+    commit("a@x", "app/Order.php", "app/Invoice.php", "app/Mail.php"),
+    commit("b@x", "app/Order.php", "app/Invoice.php"),
+    commit("a@x", "app/Order.php", "app/Invoice.php", "tests/OrderTest.php"),
+    commit("c@x", "app/Order.php", "app/User.php"),
+    commit("a@x", "app/Order.php"),
+    commit("a@x", "app/Deleted.php", "app/Order.php"),
+  ].join("");
+  const existing = new Set(["app/Order.php", "app/Invoice.php", "app/Mail.php", "app/User.php", "tests/OrderTest.php"]);
+  const limits = { maxCommits: 100, maxChangeset: 30, minShared: 3, minDegree: 50, minRevisions: 5, maxPairs: 15, maxHotspots: 10 };
+  const result = analyzeGitHistory(log, existing, limits);
+
+  assert.equal(result.commits, 6);
+  // Order 6 revisi, Invoice 3 revisi, bersama 3x → 3 / 4.5 = 67%
+  assert.deepEqual(result.coupling, [{ a: "app/Invoice.php", b: "app/Order.php", shared: 3, degree: 67 }]);
+  assert.deepEqual(result.hotspots, [{ file: "app/Order.php", revisions: 6, authors: 3, partners: 3 }]);
+});
+
+test("analyzeGitHistory mengabaikan commit raksasa", () => {
+  const files = Array.from({ length: 40 }, (_, i) => `src/f${i}.js`);
+  const log = `@@@a@x
+
+${files.join("\n")}
+`;
+  const result = analyzeGitHistory(log, new Set(files));
+  assert.equal(result.commits, 0);
+  assert.equal(result.skipped_large, 1);
+  assert.deepEqual(result.coupling, []);
 });

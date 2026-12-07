@@ -15,6 +15,7 @@ import { Card, SeverityTag, StatusChip, textLink } from "@/components/ui";
 import { requireProfile } from "@/lib/auth";
 import { compareFindings } from "@/lib/compare";
 import { formatDateTime, formatNumber, shortSha, timeAgo } from "@/lib/format";
+import type { GitHistory } from "@/lib/scan-payload";
 import { getFindings, getPreviousScan, getScan, isStale, type Finding, type Scan } from "@/lib/scans";
 import { formatMinutes, MANUAL_SMELLS, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
 
@@ -296,7 +297,9 @@ async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) 
         <SecurityCard scan={scan} />
       </div>
 
-      <Card className="p-6 sm:p-8 lg:col-start-1 lg:row-start-2">
+      <div className="grid gap-6 lg:col-start-1 lg:row-start-2">
+      <GitHistoryCard git={scan.git_history} />
+      <Card className="p-6 sm:p-8">
         <h2 className="text-lg font-bold tracking-tight">Perlu dianalisis manual</h2>
         <p className="mt-1 max-w-[62ch] text-ink-soft">
           Smell berikut tidak bisa dideteksi SonarQube. Periksa sendiri di kode kelompok kalau relevan.
@@ -316,6 +319,7 @@ async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) 
           ))}
         </ul>
       </Card>
+      </div>
     </div>
   );
 }
@@ -386,6 +390,115 @@ function CategoryRow({ group, maxDebt }: { group: CategoryGroup; maxDebt: number
 
 const FINDING_PREVIEW = 5;
 const TRIVY_PREVIEW = 4;
+const GIT_PREVIEW = 5;
+const MIN_GIT_COMMITS = 10;
+
+/** Dua segmen terakhir path ("Controllers/OrderController.php"), path lengkap di tooltip. */
+function ShortPath({ path }: { path: string }) {
+  return (
+    <span title={path} className="block truncate font-mono text-sm text-ink">
+      {path.split("/").slice(-2).join("/")}
+    </span>
+  );
+}
+
+function GitHistoryCard({ git }: { git: GitHistory | null | undefined }) {
+  // undefined: kolom git_history belum ada di database (migrasi belum dijalankan).
+  if (git === undefined) return null;
+
+  return (
+    <Card className="p-6 sm:p-8">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold tracking-tight">Riwayat perubahan (git)</h2>
+        <GitCommitHorizontal aria-hidden className="size-5 text-ink-soft" strokeWidth={1.75} />
+      </div>
+
+      {!git ? (
+        <p className="mt-1 max-w-[62ch] text-ink-soft">
+          Riwayat git belum dianalisis untuk scan ini. Scan ulang repo ini untuk melihatnya.
+        </p>
+      ) : git.commits < MIN_GIT_COMMITS ? (
+        <p className="mt-1 max-w-[62ch] text-ink-soft">
+          Baru ada {formatNumber(git.commits)} commit yang mengubah kode aplikasi. Butuh minimal {MIN_GIT_COMMITS}{" "}
+          commit supaya pola perubahannya bisa dibaca.
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 max-w-[62ch] text-ink-soft">
+            Dari {formatNumber(git.commits)} commit terakhir (file test, vendor, dan migrasi tidak dihitung). Ini{" "}
+            <strong className="font-semibold text-ink">kandidat</strong> untuk dicek di kode, bukan vonis.
+          </p>
+
+          <div className="mt-5 grid gap-6">
+            <section>
+              <h3 className="font-bold">Sering berubah bersamaan</h3>
+              <p className="text-sm text-ink-soft">
+                Kandidat{" "}
+                <a className={textLink} href="https://refactoring.guru/smells/shotgun-surgery" target="_blank" rel="noreferrer">
+                  Shotgun Surgery
+                </a>
+                : satu perubahan harus menyentuh beberapa file sekaligus.
+              </p>
+              {git.coupling.length ? (
+                <div className="mt-3 overflow-hidden rounded-2xl border border-line/80">
+                  <ShowMore
+                    items={git.coupling}
+                    limit={GIT_PREVIEW}
+                    noun="pasangan"
+                    listClassName="divide-y divide-line/70"
+                    render={(pair) => (
+                      <li key={`${pair.a}|${pair.b}`} className="px-4 py-3">
+                        <ShortPath path={pair.a} />
+                        <ShortPath path={pair.b} />
+                        <p className="tnum mt-1 text-sm text-ink-soft">
+                          Berubah bersama {formatNumber(pair.shared)}× · {pair.degree}% dari perubahan keduanya
+                        </p>
+                      </li>
+                    )}
+                  />
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-ink-soft">Tidak ada pasangan file yang sering berubah bersamaan.</p>
+              )}
+            </section>
+
+            <section>
+              <h3 className="font-bold">Paling sering diubah</h3>
+              <p className="text-sm text-ink-soft">
+                Kandidat{" "}
+                <a className={textLink} href="https://refactoring.guru/smells/divergent-change" target="_blank" rel="noreferrer">
+                  Divergent Change
+                </a>
+                : satu file diubah untuk banyak alasan berbeda.
+              </p>
+              {git.hotspots.length ? (
+                <div className="mt-3 overflow-hidden rounded-2xl border border-line/80">
+                  <ShowMore
+                    items={git.hotspots}
+                    limit={GIT_PREVIEW}
+                    noun="file"
+                    listClassName="divide-y divide-line/70"
+                    render={(spot) => (
+                      <li key={spot.file} className="px-4 py-3">
+                        <ShortPath path={spot.file} />
+                        <p className="tnum mt-1 text-sm text-ink-soft">
+                          {formatNumber(spot.revisions)} commit · {formatNumber(spot.authors)} orang · bersama{" "}
+                          {formatNumber(spot.partners)} file lain
+                        </p>
+                      </li>
+                    )}
+                  />
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-ink-soft">Belum ada file yang diubah lebih dari 4 kali.</p>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
 
 /**
  * Tampilkan beberapa item pertama; sisanya dilipat di balik tombol supaya repo dengan
