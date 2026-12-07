@@ -28,6 +28,7 @@ export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
 
   const stale = isStale(scan);
   const active = (scan.status === "queued" || scan.status === "running") && !stale;
+  const findings = scan.status === "done" ? await getFindings(scan.id) : [];
 
   return (
     <>
@@ -38,18 +39,26 @@ export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
           Semua scan
         </Link>
 
-        <ScanHeader scan={scan} stale={stale} />
+        <ScanHeader scan={scan} stale={stale} findings={findings} />
 
         {active && <ProgressCard scan={scan} />}
         {(scan.status === "failed" || stale) && <FailedCard scan={scan} stale={stale} />}
-        {scan.status === "done" && <Results scan={scan} />}
+        {scan.status === "done" && <Results scan={scan} findings={findings} />}
       </main>
       {active && <AutoRefresh seconds={10} />}
     </>
   );
 }
 
-function ScanHeader({ scan, stale }: { scan: Scan; stale: boolean }) {
+/** Pisahkan smell katalog Fowler dari temuan SonarQube lain (HTML, penamaan, dll.). */
+function splitFindings(findings: Finding[]) {
+  const sum = (list: Finding[]) => list.reduce((n, f) => n + f.effort_minutes, 0);
+  const fowler = findings.filter((f) => smellForRule(f.rule).category !== OUTSIDE_CATALOG);
+  const other = findings.filter((f) => smellForRule(f.rule).category === OUTSIDE_CATALOG);
+  return { fowlerCount: fowler.length, fowlerDebt: sum(fowler), otherCount: other.length, otherDebt: sum(other) };
+}
+
+function ScanHeader({ scan, stale, findings }: { scan: Scan; stale: boolean; findings: Finding[] }) {
   const repoUrl = `https://github.com/${scan.repo_owner}/${scan.repo_name}`;
   const done = scan.status === "done";
   const duplication =
@@ -83,10 +92,7 @@ function ScanHeader({ scan, stale }: { scan: Scan; stale: boolean }) {
 
       {done && (
         <div className="mt-7 border-t border-line/70 pt-6">
-          <p className="tnum max-w-[40ch] text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-3xl">
-            Commit ini punya <strong className="font-extrabold">{formatNumber(scan.code_smells)} code smell</strong>{" "}
-            dengan technical debt <strong className="font-extrabold">{formatMinutes(scan.debt_minutes)}</strong>.
-          </p>
+          <Headline scan={scan} findings={findings} />
           <p className="tnum mt-3 text-lg text-ink-soft">
             Rating maintainability <strong className="font-bold text-ink">{scan.sqale_rating ?? "–"}</strong> ·
             duplikasi <strong className="font-bold text-ink">{duplication}</strong> ·{" "}
@@ -95,6 +101,45 @@ function ScanHeader({ scan, stale }: { scan: Scan; stale: boolean }) {
         </div>
       )}
     </Card>
+  );
+}
+
+function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
+  const big = "tnum max-w-[40ch] text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-3xl";
+
+  // Kalau temuan terpotong (>5.000), hitungan per jenis tidak lengkap: pakai total SonarQube saja.
+  if (scan.issues_truncated) {
+    return (
+      <p className={big}>
+        Commit ini punya <strong className="font-extrabold">{formatNumber(scan.code_smells)} temuan</strong> dengan
+        technical debt <strong className="font-extrabold">{formatMinutes(scan.debt_minutes)}</strong>.
+      </p>
+    );
+  }
+
+  const { fowlerCount, fowlerDebt, otherCount, otherDebt } = splitFindings(findings);
+  return (
+    <>
+      <p className={big}>
+        {fowlerCount ? (
+          <>
+            Commit ini punya <strong className="font-extrabold">{formatNumber(fowlerCount)} code smell Fowler</strong>{" "}
+            dengan technical debt <strong className="font-extrabold">{formatMinutes(fowlerDebt)}</strong>.
+          </>
+        ) : (
+          <>
+            SonarQube <strong className="font-extrabold">tidak menemukan code smell Fowler</strong> di commit ini.
+          </>
+        )}
+      </p>
+      {otherCount > 0 && (
+        <p className="tnum mt-3 text-lg">
+          Ditambah <strong className="font-bold">{formatNumber(otherCount)} temuan di luar katalog</strong> (HTML,
+          penamaan, dan sejenisnya) senilai {formatMinutes(otherDebt)}. Total debt SonarQube{" "}
+          <strong className="font-bold">{formatMinutes(scan.debt_minutes)}</strong>.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -211,8 +256,8 @@ function groupByCategory(findings: Finding[]): CategoryGroup[] {
     });
 }
 
-async function Results({ scan }: { scan: Scan }) {
-  const [findings, previous] = await Promise.all([getFindings(scan.id), getPreviousScan(scan)]);
+async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) {
+  const previous = await getPreviousScan(scan);
   const previousFindings = previous ? await getFindings(previous.id) : [];
   const groups = groupByCategory(findings);
   const maxDebt = Math.max(1, ...groups.map((g) => g.debt));
