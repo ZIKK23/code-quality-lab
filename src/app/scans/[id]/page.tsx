@@ -271,7 +271,8 @@ async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) 
           <h2 className="text-xl font-bold tracking-tight">Code smell per kategori</h2>
           <p className="mt-1 max-w-[62ch] text-ink-soft">
             Lima kategori katalog Fowler / refactoring.guru, diurutkan dari debt terbesar. Buka kategori untuk
-            melihat jenis smell, file, dan barisnya.
+            melihat jenis smell, file, dan barisnya. File test (folder <code>tests/</code>, <code>*.test.js</code>,
+            <code>*Test.php</code>, dan sejenisnya) tidak dihitung.
           </p>
           {scan.issues_truncated && (
             <p className="mt-3 rounded-xl bg-wait-soft px-4 py-2.5 text-sm font-medium text-wait">

@@ -30,6 +30,13 @@ const EXCLUSIONS = [
   "**/*.min.css",
   "**/.sonar-home/**",
   "**/.scannerwork/**",
+  // Kode test tidak dihitung: tugasnya merefaktor kode aplikasi, bukan test.
+  "**/tests/**",
+  "**/test/**",
+  "**/__tests__/**",
+  "**/*.test.*",
+  "**/*.spec.*",
+  "**/*Test.php",
 ].join(",");
 
 const target = process.argv[2];
