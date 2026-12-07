@@ -357,7 +357,8 @@ function CategoryRow({ group, maxDebt }: { group: CategoryGroup; maxDebt: number
                   {smell.name}{" "}
                   <span className="tnum font-normal text-ink-soft">
                     · {findings.length} temuan · {formatMinutes(debt)}
-                  </span>
+                  </span>{" "}
+                  <RuleList findings={findings} />
                 </h3>
                 {smell.url && (
                   <a href={smell.url} target="_blank" rel="noreferrer" className={`${textLink} inline-flex items-center gap-1.5 text-sm`}>
@@ -366,27 +367,188 @@ function CategoryRow({ group, maxDebt }: { group: CategoryGroup; maxDebt: number
                   </a>
                 )}
               </div>
-              <ul className="mt-2.5 grid gap-2">
-                {findings.map((f) => (
-                  <li key={f.id} className="rounded-2xl border border-line/80 bg-card px-4 py-3">
-                    <p className="font-mono text-sm break-all">
-                      {f.file}
-                      {f.line ? `:${f.line}` : ""}
-                    </p>
-                    <p className="mt-1">{f.message}</p>
-                    <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                      {f.severity && <SeverityTag severity={f.severity} />}
-                      <span className="font-mono">{f.rule}</span>
-                      <span aria-hidden>·</span>
-                      <span className="tnum">{formatMinutes(f.effort_minutes)}</span>
-                    </p>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-2.5 overflow-hidden rounded-2xl border border-line/80 bg-card">
+                <ShowMore
+                  items={findings}
+                  limit={FINDING_PREVIEW}
+                  noun="temuan"
+                  listClassName="divide-y divide-line/70"
+                  render={(f) => <FindingRow key={f.id} finding={f} />}
+                />
+              </div>
             </section>
           ))}
         </div>
       </details>
+    </li>
+  );
+}
+
+const FINDING_PREVIEW = 5;
+const TRIVY_PREVIEW = 4;
+
+/**
+ * Tampilkan beberapa item pertama; sisanya dilipat di balik tombol supaya repo dengan
+ * ratusan temuan tidak membuat halaman memanjang. Tanpa JavaScript (pakai <details>).
+ */
+function ShowMore<T>({
+  items,
+  limit,
+  noun,
+  render,
+  listClassName = "",
+}: {
+  items: T[];
+  limit: number;
+  noun: string;
+  render: (item: T, index: number) => React.ReactNode;
+  listClassName?: string;
+}) {
+  const head = items.slice(0, limit);
+  const rest = items.slice(limit);
+  return (
+    <>
+      <ul className={listClassName}>{head.map((item, i) => render(item, i))}</ul>
+      {rest.length > 0 && (
+        <details className="group/more border-t border-line/70">
+          <summary className="flex cursor-pointer list-none items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-sky-ink transition-colors hover:bg-sky-soft/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-ink [&::-webkit-details-marker]:hidden">
+            <span className="tnum group-open/more:hidden">
+              Tampilkan {rest.length} {noun} lainnya
+            </span>
+            <span className="hidden group-open/more:inline">Sembunyikan {rest.length} {noun}</span>
+            <ChevronDown aria-hidden className="size-4 transition-transform group-open/more:rotate-180" strokeWidth={2} />
+          </summary>
+          <ul className={`border-t border-line/70 ${listClassName}`}>{rest.map((item, i) => render(item, limit + i))}</ul>
+        </details>
+      )}
+    </>
+  );
+}
+
+function FindingRow({ finding: f }: { finding: Finding }) {
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 px-4 py-2.5">
+      <div className="min-w-0">
+        <p className="font-mono text-sm [overflow-wrap:anywhere]">
+          {f.file}
+          {f.line ? `:${f.line}` : ""}
+        </p>
+        <p className="mt-0.5 leading-snug">{f.message}</p>
+      </div>
+      <div className="flex flex-col items-end gap-1 pt-0.5 text-sm text-ink-soft">
+        {f.severity && <SeverityTag severity={f.severity} />}
+        <span className="tnum whitespace-nowrap">{formatMinutes(f.effort_minutes)}</span>
+      </div>
+    </li>
+  );
+}
+
+/** Rule SonarQube untuk satu smell, cukup ditulis sekali di judulnya. */
+function RuleList({ findings }: { findings: Finding[] }) {
+  const rules = [...new Set(findings.map((f) => f.rule))];
+  return (
+    <span className="font-mono text-sm font-normal text-ink-soft" title={rules.join(", ")}>
+      · {rules.length <= 2 ? rules.join(", ") : `${rules.length} rule`}
+    </span>
+  );
+}
+
+/** Jumlah per nama smell, urut terbanyak. Dipakai untuk meringkas smell hilang/baru. */
+function countBySmell(findings: Finding[]) {
+  const counts = new Map<string, number>();
+  for (const f of findings) {
+    const name = smellForRule(f.rule).name;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function ChangeList({
+  findings,
+  kind,
+}: {
+  findings: Finding[];
+  kind: "removed" | "added";
+}) {
+  const removed = kind === "removed";
+  return (
+    <>
+      <ul className="mt-2 grid gap-1.5">
+        {countBySmell(findings).map(([name, count]) => (
+          <li key={name} className="flex items-center gap-2.5 text-sm">
+            <span
+              aria-hidden
+              className={`grid size-5 shrink-0 place-items-center rounded-full ${removed ? "bg-ok text-white" : "bg-bad-soft text-bad"}`}
+            >
+              {removed ? <Check className="size-3.5" strokeWidth={3} /> : <Plus className="size-3.5" strokeWidth={3} />}
+            </span>
+            <span className={`min-w-0 flex-1 font-medium ${removed ? "text-ink-soft line-through decoration-ok/60" : ""}`}>
+              {name}
+            </span>
+            <span className="tnum font-semibold">{count}</span>
+          </li>
+        ))}
+      </ul>
+      <details className="group/files mt-2">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-sm font-semibold text-sky-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-ink [&::-webkit-details-marker]:hidden">
+          <span className="group-open/files:hidden">Lihat filenya</span>
+          <span className="hidden group-open/files:inline">Tutup daftar file</span>
+          <ChevronDown aria-hidden className="size-4 transition-transform group-open/files:rotate-180" strokeWidth={2} />
+        </summary>
+        <ul className="mt-2 grid max-h-72 gap-1.5 overflow-y-auto rounded-xl bg-ground/70 p-3">
+          {findings.map((f) => (
+            <li key={`${kind}-${f.id}`} className="min-w-0 text-sm">
+              <span className="block text-ink-soft">{smellForRule(f.rule).name}</span>
+              <FileName path={f.file} line={removed ? null : f.line} />
+            </li>
+          ))}
+        </ul>
+      </details>
+    </>
+  );
+}
+
+/**
+ * Trivy sering memberi belasan versi perbaikan (semua cabang rilis). Ambil satu yang
+ * paling dekat: versi terkecil di atas versi terpasang, utamakan major yang sama.
+ */
+function nearestFix(installed: string | undefined, fixed: string): string {
+  const parse = (v: string) => v.replace(/^v/i, "").split(/[^0-9]+/).filter(Boolean).map(Number);
+  const cmp = (a: number[], b: number[]) => {
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const d = (a[i] ?? 0) - (b[i] ?? 0);
+      if (d) return d;
+    }
+    return 0;
+  };
+  const options = fixed.split(",").map((v) => v.trim()).filter(Boolean);
+  if (options.length <= 1 || !installed) return options[0] ?? fixed;
+  const cur = parse(installed);
+  const newer = options.filter((v) => cmp(parse(v), cur) > 0).sort((a, b) => cmp(parse(a), parse(b)));
+  return newer.find((v) => parse(v)[0] === cur[0]) ?? newer[0] ?? options[0];
+}
+
+function TrivyRow({ item }: { item: NonNullable<Scan["trivy"]>[number] }) {
+  return (
+    <li className="px-3.5 py-3 text-sm">
+      <p className="flex flex-wrap items-center gap-2">
+        <SeverityTag severity={item.severity} />
+        <span className="text-ink-soft">{KIND_NAME[item.kind]}</span>
+      </p>
+      <p className="mt-1 font-medium leading-snug">{item.title}</p>
+      <p className="mt-0.5 text-ink">
+        <span className="font-mono [overflow-wrap:anywhere]">
+          {item.pkg ? `${item.pkg} ${item.installed}` : item.target}
+        </span>
+        {item.fixed && (
+          <>
+            {" → perbaiki ke "}
+            <span className="font-mono" title={item.fixed}>
+              {nearestFix(item.installed, item.fixed)}
+            </span>
+          </>
+        )}
+      </p>
     </li>
   );
 }
@@ -460,21 +622,7 @@ function ComparisonCard({
         <span className="tnum">{cmp.removed.length}</span> smell hilang
       </h3>
       {cmp.removed.length ? (
-        <ul className="mt-2 grid gap-2">
-          {cmp.removed.map((f) => (
-            <li key={`r-${f.id}`} className="flex gap-2.5 text-sm">
-              <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-ok text-white">
-                <Check className="size-3.5" strokeWidth={3} />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-medium text-ink-soft line-through decoration-ok/60">
-                  {smellForRule(f.rule).name}
-                </span>
-                <FileName path={f.file} line={null} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <ChangeList findings={cmp.removed} kind="removed" />
       ) : (
         <p className="mt-1 text-sm text-ink-soft">Belum ada smell yang hilang.</p>
       )}
@@ -483,19 +631,7 @@ function ComparisonCard({
         <span className="tnum">{cmp.added.length}</span> smell baru
       </h3>
       {cmp.added.length ? (
-        <ul className="mt-2 grid gap-2">
-          {cmp.added.map((f) => (
-            <li key={`a-${f.id}`} className="flex gap-2.5 text-sm">
-              <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-bad-soft text-bad">
-                <Plus className="size-3.5" strokeWidth={3} />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-medium">{smellForRule(f.rule).name}</span>
-                <FileName path={f.file} line={f.line} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <ChangeList findings={cmp.added} kind="added" />
       ) : (
         <p className="mt-1 text-sm text-ink-soft">Tidak ada smell baru.</p>
       )}
@@ -528,29 +664,15 @@ function SecurityCard({ scan }: { scan: Scan }) {
         ))}
       </dl>
       {items.length ? (
-        <ul className="mt-4 grid gap-2">
-          {items.slice(0, 30).map((item, i) => (
-            <li key={`${item.id}-${i}`} className="rounded-2xl border border-line/80 px-3.5 py-3 text-sm">
-              <p className="flex flex-wrap items-center gap-2">
-                <SeverityTag severity={item.severity} />
-                <span className="text-ink-soft">{KIND_NAME[item.kind]}</span>
-              </p>
-              <p className="mt-1 font-medium">{item.title}</p>
-              <p className="mt-0.5 text-sm text-ink">
-                <span className="font-mono [overflow-wrap:anywhere]">
-                  {item.pkg ? `${item.pkg} ${item.installed}` : item.target}
-                </span>
-                {item.fixed && (
-                  <>
-                    {" → perbaiki ke "}
-                    <span className="font-mono">{item.fixed}</span>
-                  </>
-                )}
-              </p>
-            </li>
-          ))}
-          {items.length > 30 && <li className="text-sm text-ink-soft">dan {items.length - 30} temuan lain.</li>}
-        </ul>
+        <div className="mt-4 overflow-hidden rounded-2xl border border-line/80">
+          <ShowMore
+            items={items}
+            limit={TRIVY_PREVIEW}
+            noun="temuan"
+            listClassName="divide-y divide-line/70"
+            render={(item, i) => <TrivyRow key={`${item.id}-${i}`} item={item} />}
+          />
+        </div>
       ) : (
         <p className="mt-4 text-sm text-ink-soft">
           {scan.vuln_counts ? "Tidak ada temuan keamanan pada commit ini." : "Data keamanan tidak tersedia untuk scan ini."}

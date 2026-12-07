@@ -97,7 +97,7 @@ async function createToken() {
 // baru, sehingga hampir tidak ada code smell yang terdeteksi. Pakai profil terlengkap per bahasa.
 const PREFERRED_PROFILE = "Sonar way comprehensive";
 
-async function useComprehensiveProfiles() {
+async function applyComprehensiveProfiles() {
   const { profiles } = await sonarJson("/api/qualityprofiles/search");
   const targets = profiles.filter((p) => p.name === PREFERRED_PROFILE && !p.isDefault);
   for (const profile of targets) {
@@ -215,7 +215,7 @@ async function main() {
   log("menunggu SonarQube siap…");
   await waitForSonar();
   const token = await createToken();
-  await useComprehensiveProfiles();
+  await applyComprehensiveProfiles();
 
   log("menjalankan sonar-scanner…");
   runScanner(token);
