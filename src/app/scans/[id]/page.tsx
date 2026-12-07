@@ -1,0 +1,526 @@
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  ExternalLink,
+  GitCommitHorizontal,
+  Plus,
+  ShieldCheck,
+} from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AutoRefresh } from "@/components/auto-refresh";
+import { TopBar } from "@/components/top-bar";
+import { Card, SeverityTag, StatusChip, textLink } from "@/components/ui";
+import { requireProfile } from "@/lib/auth";
+import { compareFindings } from "@/lib/compare";
+import { formatDateTime, formatNumber, shortSha, timeAgo } from "@/lib/format";
+import { getFindings, getPreviousScan, getScan, isStale, type Finding, type Scan } from "@/lib/scans";
+import { formatMinutes, MANUAL_SMELLS, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
+
+export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
+  const profile = await requireProfile();
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const scan = await getScan(id);
+  if (!scan) notFound();
+
+  const stale = isStale(scan);
+  const active = (scan.status === "queued" || scan.status === "running") && !stale;
+
+  return (
+    <>
+      <TopBar profile={profile} />
+      <main className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-8 sm:px-8 sm:py-10">
+        <Link href="/" className={`${textLink} inline-flex w-fit items-center gap-1.5 rounded-lg`}>
+          <ArrowLeft aria-hidden className="size-4" strokeWidth={2} />
+          Semua scan
+        </Link>
+
+        <ScanHeader scan={scan} stale={stale} />
+
+        {active && <ProgressCard scan={scan} />}
+        {(scan.status === "failed" || stale) && <FailedCard scan={scan} stale={stale} />}
+        {scan.status === "done" && <Results scan={scan} />}
+      </main>
+      {active && <AutoRefresh seconds={10} />}
+    </>
+  );
+}
+
+function ScanHeader({ scan, stale }: { scan: Scan; stale: boolean }) {
+  const repoUrl = `https://github.com/${scan.repo_owner}/${scan.repo_name}`;
+  const done = scan.status === "done";
+  const duplication =
+    scan.duplicated_lines_density == null ? "–" : `${String(scan.duplicated_lines_density).replace(".", ",")}%`;
+
+  return (
+    <Card className="rise p-6 sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold tracking-tight break-words sm:text-4xl">
+            {scan.repo_owner}/{scan.repo_name}
+          </h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-soft">
+            <GitCommitHorizontal aria-hidden className="size-5" strokeWidth={1.75} />
+            <span>{scan.ref}</span>
+            <span aria-hidden>·</span>
+            <a className={`${textLink} font-mono`} href={`${repoUrl}/commit/${scan.commit_sha}`} target="_blank" rel="noreferrer">
+              {shortSha(scan.commit_sha)}
+            </a>
+            <span aria-hidden>·</span>
+            <span>
+              di-scan oleh {scan.creator?.name ?? scan.creator?.github_login ?? "–"},{" "}
+              <time dateTime={scan.created_at} title={formatDateTime(scan.created_at)}>
+                {timeAgo(scan.created_at)}
+              </time>
+            </span>
+          </p>
+        </div>
+        <StatusChip status={stale ? "stale" : scan.status} />
+      </div>
+
+      {done && (
+        <div className="mt-7 border-t border-line/70 pt-6">
+          <p className="tnum max-w-[40ch] text-2xl leading-snug font-semibold tracking-tight text-balance sm:text-3xl">
+            Commit ini punya <strong className="font-extrabold">{formatNumber(scan.code_smells)} code smell</strong>{" "}
+            dengan technical debt <strong className="font-extrabold">{formatMinutes(scan.debt_minutes)}</strong>.
+          </p>
+          <p className="tnum mt-3 text-lg text-ink-soft">
+            Rating maintainability <strong className="font-bold text-ink">{scan.sqale_rating ?? "–"}</strong> ·
+            duplikasi <strong className="font-bold text-ink">{duplication}</strong> ·{" "}
+            {formatNumber(scan.ncloc)} baris kode
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+const STEPS = ["Antre di GitHub Actions", "SonarQube & Trivy berjalan", "Hasil disimpan"];
+
+function ProgressCard({ scan }: { scan: Scan }) {
+  const current = scan.status === "queued" ? 0 : 1;
+  return (
+    <Card className="p-6 sm:p-8" aria-live="polite">
+      <h2 className="text-xl font-bold tracking-tight">Scan sedang berjalan</h2>
+      <p className="mt-1 max-w-[60ch] text-ink-soft">
+        Biasanya 3–6 menit. Halaman ini memperbarui dirinya sendiri; kamu boleh menutupnya dan kembali nanti.
+      </p>
+      <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+        {STEPS.map((step, i) => {
+          const state = i < current ? "done" : i === current ? "now" : "next";
+          return (
+            <li
+              key={step}
+              className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                state === "now" ? "border-wait/30 bg-wait-soft" : "border-line bg-ground/50"
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                  state === "done"
+                    ? "bg-ok text-white"
+                    : state === "now"
+                      ? "bg-card text-wait"
+                      : "bg-card text-ink-soft"
+                }`}
+              >
+                {state === "done" ? <Check className="size-4" strokeWidth={2.5} /> : i + 1}
+              </span>
+              <span className={state === "next" ? "text-ink-soft" : "font-semibold"}>{step}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {scan.run_url && (
+        <a href={scan.run_url} target="_blank" rel="noreferrer" className={`${textLink} mt-5 inline-flex items-center gap-1.5`}>
+          Lihat log di GitHub Actions
+          <ExternalLink aria-hidden className="size-4" strokeWidth={1.75} />
+        </a>
+      )}
+    </Card>
+  );
+}
+
+function FailedCard({ scan, stale }: { scan: Scan; stale: boolean }) {
+  return (
+    <Card className="border-bad/25 p-6 sm:p-8">
+      <h2 className="text-xl font-bold tracking-tight text-bad">
+        {stale ? "Scan tidak selesai dalam 45 menit" : "Scan gagal"}
+      </h2>
+      <p className="mt-2 max-w-[65ch]">
+        {stale
+          ? "GitHub Actions tidak mengirim hasil. Mungkin antrean penuh atau workflow berhenti."
+          : (scan.error ?? "Penyebabnya tidak tercatat.")}
+      </p>
+      <p className="mt-3 max-w-[65ch] text-ink-soft">
+        Pastikan repo publik dan branch-nya ada, lalu mulai scan baru dari halaman utama.
+      </p>
+      {scan.run_url && (
+        <a href={scan.run_url} target="_blank" rel="noreferrer" className={`${textLink} mt-4 inline-flex items-center gap-1.5`}>
+          Lihat log di GitHub Actions
+          <ExternalLink aria-hidden className="size-4" strokeWidth={1.75} />
+        </a>
+      )}
+    </Card>
+  );
+}
+
+type SmellGroup = { smell: Smell; findings: Finding[]; debt: number };
+type CategoryGroup = { category: SmellCategory; smells: SmellGroup[]; count: number; debt: number };
+
+const CATEGORY_HINT: Record<SmellCategory, string> = {
+  Bloaters: "Kode yang membengkak terlalu besar",
+  "Object-Orientation Abusers": "Prinsip OOP dipakai kurang tepat",
+  "Change Preventers": "Satu perubahan memaksa banyak perubahan lain",
+  Dispensables: "Kode yang sebenarnya tidak diperlukan",
+  Couplers: "Class terlalu saling bergantung",
+  Lainnya: "Rule SonarQube yang belum dipetakan ke katalog",
+};
+
+function groupByCategory(findings: Finding[]): CategoryGroup[] {
+  const categories = new Map<SmellCategory, Map<string, SmellGroup>>();
+  for (const finding of findings) {
+    const smell = smellForRule(finding.rule);
+    const smells = categories.get(smell.category) ?? new Map<string, SmellGroup>();
+    const group = smells.get(smell.name) ?? { smell, findings: [], debt: 0 };
+    group.findings.push(finding);
+    group.debt += finding.effort_minutes;
+    smells.set(smell.name, group);
+    categories.set(smell.category, smells);
+  }
+
+  const byDebt = <T extends { debt: number }>(a: T, b: T) => b.debt - a.debt;
+  return [...categories.entries()]
+    .map(([category, smells]) => {
+      const list = [...smells.values()].sort(byDebt);
+      return {
+        category,
+        smells: list,
+        count: list.reduce((n, g) => n + g.findings.length, 0),
+        debt: list.reduce((n, g) => n + g.debt, 0),
+      };
+    })
+    .sort((a, b) => {
+      if (a.category === "Lainnya") return 1;
+      if (b.category === "Lainnya") return -1;
+      return byDebt(a, b) || b.count - a.count;
+    });
+}
+
+async function Results({ scan }: { scan: Scan }) {
+  const [findings, previous] = await Promise.all([getFindings(scan.id), getPreviousScan(scan)]);
+  const previousFindings = previous ? await getFindings(previous.id) : [];
+  const groups = groupByCategory(findings);
+  const maxDebt = Math.max(1, ...groups.map((g) => g.debt));
+
+  // Urutan sumber: kategori → perbandingan & keamanan → analisis manual, supaya di layar
+  // sempit kartu perbandingan langsung muncul setelah daftar kategori.
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]">
+      <Card className="overflow-hidden lg:col-start-1 lg:row-start-1">
+        <div className="px-6 pt-6 pb-2 sm:px-8">
+          <h2 className="text-xl font-bold tracking-tight">Code smell per kategori</h2>
+          <p className="mt-1 max-w-[62ch] text-ink-soft">
+            Lima kategori katalog Fowler / refactoring.guru, diurutkan dari debt terbesar. Buka kategori untuk
+            melihat jenis smell, file, dan barisnya.
+          </p>
+          {scan.issues_truncated && (
+            <p className="mt-3 rounded-xl bg-wait-soft px-4 py-2.5 text-sm font-medium text-wait">
+              Temuan terlalu banyak; yang ditampilkan hanya 5.000 pertama. Angka total di atas tetap lengkap.
+            </p>
+          )}
+        </div>
+        {groups.length ? (
+          <ul className="mt-2 divide-y divide-line/70 border-t border-line/70">
+            {groups.map((group) => (
+              <CategoryRow key={group.category} group={group} maxDebt={maxDebt} />
+            ))}
+          </ul>
+        ) : (
+          <p className="px-6 pt-2 pb-8 text-ink-soft sm:px-8">SonarQube tidak menemukan code smell pada commit ini.</p>
+        )}
+      </Card>
+
+      <div className="grid gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <ComparisonCard scan={scan} previous={previous} findings={findings} previousFindings={previousFindings} />
+        <SecurityCard scan={scan} />
+      </div>
+
+      <Card className="p-6 sm:p-8 lg:col-start-1 lg:row-start-2">
+        <h2 className="text-lg font-bold tracking-tight">Perlu dianalisis manual</h2>
+        <p className="mt-1 max-w-[62ch] text-ink-soft">
+          Smell berikut tidak bisa dideteksi SonarQube. Periksa sendiri di kode kelompok kalau relevan.
+        </p>
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {MANUAL_SMELLS.map((smell) => (
+            <li key={smell.name}>
+              <a
+                href={smell.url ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex rounded-full border border-line px-3 py-1.5 text-sm font-medium text-sky-ink transition-colors hover:bg-sky-soft"
+              >
+                {smell.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
+function CategoryRow({ group, maxDebt }: { group: CategoryGroup; maxDebt: number }) {
+  return (
+    <li>
+      <details className="group/cat">
+        <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2.5 px-6 py-5 transition-colors hover:bg-ground/60 sm:px-8 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <span className="block text-lg font-bold">{group.category}</span>
+            <span className="block text-ink-soft">
+              {CATEGORY_HINT[group.category]} · {group.smells.map((s) => s.smell.name).join(", ")}
+            </span>
+          </span>
+          <span className="flex items-center gap-4">
+            <span className="tnum text-right">
+              <span className="block font-bold">{group.count} temuan</span>
+              <span className="block text-ink-soft">{formatMinutes(group.debt)}</span>
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-5 text-ink-soft transition-transform group-open/cat:rotate-180"
+              strokeWidth={1.75}
+            />
+          </span>
+          <span aria-hidden className="col-span-2 h-2.5 overflow-hidden rounded-full bg-surface">
+            <span
+              className="block h-full rounded-full bg-ink-soft/70"
+              style={{ width: `${Math.max(3, (group.debt / maxDebt) * 100)}%` }}
+            />
+          </span>
+        </summary>
+        <div className="grid gap-6 bg-ground/50 px-6 pt-4 pb-6 sm:px-8">
+          {group.smells.map(({ smell, findings, debt }) => (
+            <section key={smell.name}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3 className="font-bold">
+                  {smell.name}{" "}
+                  <span className="tnum font-normal text-ink-soft">
+                    · {findings.length} temuan · {formatMinutes(debt)}
+                  </span>
+                </h3>
+                {smell.url && (
+                  <a href={smell.url} target="_blank" rel="noreferrer" className={`${textLink} inline-flex items-center gap-1.5 text-sm`}>
+                    Baca di refactoring.guru
+                    <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
+                  </a>
+                )}
+              </div>
+              <ul className="mt-2.5 grid gap-2">
+                {findings.map((f) => (
+                  <li key={f.id} className="rounded-2xl border border-line/80 bg-card px-4 py-3">
+                    <p className="font-mono text-sm break-all">
+                      {f.file}
+                      {f.line ? `:${f.line}` : ""}
+                    </p>
+                    <p className="mt-1">{f.message}</p>
+                    <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                      {f.severity && <SeverityTag severity={f.severity} />}
+                      <span className="font-mono">{f.rule}</span>
+                      <span aria-hidden>·</span>
+                      <span className="tnum">{formatMinutes(f.effort_minutes)}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </details>
+    </li>
+  );
+}
+
+function ComparisonCard({
+  scan,
+  previous,
+  findings,
+  previousFindings,
+}: {
+  scan: Scan;
+  previous: Scan | null;
+  findings: Finding[];
+  previousFindings: Finding[];
+}) {
+  if (!previous) {
+    return (
+      <Card className="p-6">
+        <h2 className="text-lg font-bold tracking-tight">Dibanding scan sebelumnya</h2>
+        <p className="mt-2 text-ink-soft">
+          Ini scan pertama untuk repo ini. Setelah smell diperbaiki dan di-push, scan lagi untuk melihat mana
+          yang hilang dan berapa debt yang berkurang.
+        </p>
+      </Card>
+    );
+  }
+
+  const cmp = compareFindings(previousFindings, findings);
+  const before = previous.debt_minutes ?? 0;
+  const after = scan.debt_minutes ?? 0;
+  const max = Math.max(1, before, after);
+  const delta = after - before;
+
+  return (
+    <Card className="p-6">
+      <h2 className="text-lg font-bold tracking-tight">Dibanding scan sebelumnya</h2>
+      <p className="mt-1 text-sm text-ink-soft">
+        <Link href={`/scans/${previous.id}`} className={textLink}>
+          {previous.ref} · <span className="font-mono">{shortSha(previous.commit_sha)}</span>
+        </Link>{" "}
+        ({timeAgo(previous.created_at)})
+      </p>
+
+      <div className="mt-5 grid gap-3">
+        {(
+          [
+            ["Sebelum", before, "bg-ink/25"],
+            ["Sekarang", after, "bg-ink/70"],
+          ] as const
+        ).map(([label, value, color]) => (
+          <div key={label}>
+            <div className="flex justify-between text-sm">
+              <span className="text-ink-soft">{label}</span>
+              <span className="tnum font-semibold">{formatMinutes(value)}</span>
+            </div>
+            <div className="mt-1 h-3 overflow-hidden rounded-full bg-surface">
+              <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.max(2, (value / max) * 100)}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className={`tnum mt-4 text-lg font-bold ${delta < 0 ? "text-ok" : delta > 0 ? "text-bad" : ""}`}>
+        {delta < 0
+          ? `Debt berkurang ${formatMinutes(-delta)}`
+          : delta > 0
+            ? `Debt bertambah ${formatMinutes(delta)}`
+            : "Debt tidak berubah"}
+      </p>
+
+      <h3 className="mt-6 font-semibold">
+        <span className="tnum">{cmp.removed.length}</span> smell hilang
+      </h3>
+      {cmp.removed.length ? (
+        <ul className="mt-2 grid gap-2">
+          {cmp.removed.map((f) => (
+            <li key={`r-${f.id}`} className="flex gap-2.5 text-sm">
+              <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-ok text-white">
+                <Check className="size-3.5" strokeWidth={3} />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-medium text-ink-soft line-through decoration-ok/60">
+                  {smellForRule(f.rule).name}
+                </span>
+                <FileName path={f.file} line={null} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-ink-soft">Belum ada smell yang hilang.</p>
+      )}
+
+      <h3 className="mt-5 font-semibold">
+        <span className="tnum">{cmp.added.length}</span> smell baru
+      </h3>
+      {cmp.added.length ? (
+        <ul className="mt-2 grid gap-2">
+          {cmp.added.map((f) => (
+            <li key={`a-${f.id}`} className="flex gap-2.5 text-sm">
+              <span aria-hidden className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-bad-soft text-bad">
+                <Plus className="size-3.5" strokeWidth={3} />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-medium">{smellForRule(f.rule).name}</span>
+                <FileName path={f.file} line={f.line} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-ink-soft">Tidak ada smell baru.</p>
+      )}
+    </Card>
+  );
+}
+
+const SEVERITY_ORDER = ["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const;
+const SEVERITY_NAME: Record<string, string> = { CRITICAL: "Kritis", HIGH: "Tinggi", MEDIUM: "Sedang", LOW: "Rendah" };
+const KIND_NAME = { vuln: "Dependency", secret: "Secret", misconfig: "Konfigurasi" } as const;
+
+function SecurityCard({ scan }: { scan: Scan }) {
+  const items = scan.trivy ?? [];
+  const counts = scan.vuln_counts ?? {};
+
+  return (
+    <Card className="p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold tracking-tight">Keamanan (Trivy)</h2>
+        <ShieldCheck aria-hidden className="size-5 text-ink-soft" strokeWidth={1.75} />
+      </div>
+      <dl className="mt-4 grid grid-cols-4 gap-2">
+        {SEVERITY_ORDER.map((s) => (
+          <div key={s} className="rounded-2xl bg-ground/70 px-2 py-2.5 text-center">
+            <dd className={`tnum text-xl font-bold ${counts[s] && (s === "CRITICAL" || s === "HIGH") ? "text-bad" : ""}`}>
+              {counts[s] ?? 0}
+            </dd>
+            <dt className="text-xs text-ink-soft">{SEVERITY_NAME[s]}</dt>
+          </div>
+        ))}
+      </dl>
+      {items.length ? (
+        <ul className="mt-4 grid gap-2">
+          {items.slice(0, 30).map((item, i) => (
+            <li key={`${item.id}-${i}`} className="rounded-2xl border border-line/80 px-3.5 py-3 text-sm">
+              <p className="flex flex-wrap items-center gap-2">
+                <SeverityTag severity={item.severity} />
+                <span className="text-ink-soft">{KIND_NAME[item.kind]}</span>
+              </p>
+              <p className="mt-1 font-medium">{item.title}</p>
+              <p className="mt-0.5 text-sm text-ink">
+                <span className="font-mono [overflow-wrap:anywhere]">
+                  {item.pkg ? `${item.pkg} ${item.installed}` : item.target}
+                </span>
+                {item.fixed && (
+                  <>
+                    {" → perbaiki ke "}
+                    <span className="font-mono">{item.fixed}</span>
+                  </>
+                )}
+              </p>
+            </li>
+          ))}
+          {items.length > 30 && <li className="text-sm text-ink-soft">dan {items.length - 30} temuan lain.</li>}
+        </ul>
+      ) : (
+        <p className="mt-4 text-sm text-ink-soft">
+          {scan.vuln_counts ? "Tidak ada temuan keamanan pada commit ini." : "Data keamanan tidak tersedia untuk scan ini."}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+/** Nama file saja (path lengkap di tooltip), supaya tidak terpotong di tengah kata. */
+function FileName({ path, line }: { path: string; line: number | null }) {
+  const name = path.split("/").pop() ?? path;
+  return (
+    <span title={path} className="block truncate font-mono text-sm text-ink">
+      {name}
+      {line ? `:${line}` : ""}
+    </span>
+  );
+}

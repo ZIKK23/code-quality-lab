@@ -1,0 +1,106 @@
+// Pemetaan rule SonarQube → katalog code smell (Fowler / refactoring.guru).
+// Rule dicocokkan berdasarkan nomornya (S138, S107, ...), jadi berlaku untuk
+// PHP maupun JavaScript/TypeScript. Smell yang tidak bisa dideteksi SonarQube
+// (Feature Envy, Shotgun Surgery, dll.) tetap harus dianalisis manual.
+
+export type SmellCategory =
+  | "Bloaters"
+  | "Object-Orientation Abusers"
+  | "Change Preventers"
+  | "Dispensables"
+  | "Couplers"
+  | "Lainnya";
+
+export type Smell = {
+  name: string;
+  category: SmellCategory;
+  url: string | null;
+};
+
+const guru = (slug: string) => `https://refactoring.guru/smells/${slug}`;
+
+const SMELLS = {
+  longMethod: { name: "Long Method", category: "Bloaters", url: guru("long-method") },
+  largeClass: { name: "Large Class", category: "Bloaters", url: guru("large-class") },
+  longParams: { name: "Long Parameter List", category: "Bloaters", url: guru("long-parameter-list") },
+  primitive: { name: "Primitive Obsession", category: "Bloaters", url: guru("primitive-obsession") },
+  switches: { name: "Switch Statements", category: "Object-Orientation Abusers", url: guru("switch-statements") },
+  duplicate: { name: "Duplicate Code", category: "Dispensables", url: guru("duplicate-code") },
+  deadCode: { name: "Dead Code", category: "Dispensables", url: guru("dead-code") },
+  comments: { name: "Comments", category: "Dispensables", url: guru("comments") },
+  other: { name: "Belum dipetakan", category: "Lainnya", url: null },
+} satisfies Record<string, Smell>;
+
+const RULE_TO_SMELL: Record<string, Smell> = {
+  // Long Method: fungsi terlalu panjang / terlalu rumit
+  S138: SMELLS.longMethod, // function terlalu banyak baris
+  S3776: SMELLS.longMethod, // cognitive complexity terlalu tinggi
+  S1541: SMELLS.longMethod, // cyclomatic complexity terlalu tinggi
+  S134: SMELLS.longMethod, // if/for/while bersarang terlalu dalam
+  S1067: SMELLS.longMethod, // ekspresi boolean terlalu rumit
+
+  // Large Class
+  S104: SMELLS.largeClass, // file terlalu banyak baris
+  S1448: SMELLS.largeClass, // class terlalu banyak method
+  S1820: SMELLS.largeClass, // class terlalu banyak field
+
+  // Long Parameter List
+  S107: SMELLS.longParams,
+
+  // Primitive Obsession
+  S109: SMELLS.primitive, // magic number
+
+  // Switch Statements
+  S1479: SMELLS.switches, // switch terlalu banyak case
+
+  // Duplicate Code
+  S1192: SMELLS.duplicate, // string literal diulang-ulang
+  S4144: SMELLS.duplicate, // dua fungsi isinya identik
+  S1871: SMELLS.duplicate, // dua cabang if/switch isinya identik
+
+  // Dead Code
+  S1172: SMELLS.deadCode, // parameter tidak dipakai
+  S1144: SMELLS.deadCode, // method private tidak dipakai
+  S1068: SMELLS.deadCode, // field private tidak dipakai
+  S1481: SMELLS.deadCode, // variabel lokal tidak dipakai
+  S1854: SMELLS.deadCode, // assignment yang tidak pernah dibaca
+  S1128: SMELLS.deadCode, // import tidak dipakai
+
+  // Comments
+  S125: SMELLS.comments, // kode yang di-comment
+};
+
+export function smellForRule(rule: string): Smell {
+  const number = rule.split(":").pop() ?? rule;
+  return RULE_TO_SMELL[number] ?? SMELLS.other;
+}
+
+/** Smell yang tidak terdeteksi otomatis. Ditampilkan sebagai pengingat analisis manual. */
+export const MANUAL_SMELLS: Smell[] = [
+  { name: "Data Clumps", category: "Bloaters", url: guru("data-clumps") },
+  { name: "Temporary Field", category: "Object-Orientation Abusers", url: guru("temporary-field") },
+  { name: "Refused Bequest", category: "Object-Orientation Abusers", url: guru("refused-bequest") },
+  { name: "Divergent Change", category: "Change Preventers", url: guru("divergent-change") },
+  { name: "Shotgun Surgery", category: "Change Preventers", url: guru("shotgun-surgery") },
+  { name: "Lazy Class", category: "Dispensables", url: guru("lazy-class") },
+  { name: "Data Class", category: "Dispensables", url: guru("data-class") },
+  { name: "Speculative Generality", category: "Dispensables", url: guru("speculative-generality") },
+  { name: "Feature Envy", category: "Couplers", url: guru("feature-envy") },
+  { name: "Inappropriate Intimacy", category: "Couplers", url: guru("inappropriate-intimacy") },
+  { name: "Message Chains", category: "Couplers", url: guru("message-chains") },
+  { name: "Middle Man", category: "Couplers", url: guru("middle-man") },
+];
+
+/** Menit → "1 jam 25 mnt" (1 hari kerja SonarQube = 8 jam). */
+export function formatMinutes(total: number | null | undefined): string {
+  if (total == null) return "–";
+  if (total < 60) return `${total} mnt`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (hours < 8) return minutes ? `${hours} jam ${minutes} mnt` : `${hours} jam`;
+  const days = Math.floor(hours / 8);
+  const restHours = hours % 8;
+  return [`${days} hari`, restHours ? `${restHours} jam` : "", !restHours && minutes ? `${minutes} mnt` : ""]
+    .filter(Boolean)
+    .join(" ");
+}

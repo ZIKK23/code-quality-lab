@@ -1,0 +1,78 @@
+name: scan
+
+# Dijalankan oleh web app (POST /actions/workflows/scan.yml/dispatches).
+# Repo ini PUBLIK supaya menit Actions gratis, jadi workflow sengaja tidak
+# mencetak hasil scan ke log: hasilnya hanya dikirim ke callback web app.
+run-name: scan ${{ inputs.scan_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      scan_id:
+        description: ID scan di database
+        required: true
+      repo:
+        description: owner/nama-repo yang di-scan
+        required: true
+      sha:
+        description: commit SHA yang di-scan
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      sonarqube:
+        image: sonarqube:community
+        ports:
+          - 9000:9000
+        env:
+          SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+
+    env:
+      SCAN_ID: ${{ inputs.scan_id }}
+      TARGET_REPO: ${{ inputs.repo }}
+      TARGET_SHA: ${{ inputs.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      CALLBACK_URL: ${{ vars.CALLBACK_URL }}
+
+    steps:
+      - name: Validasi input
+        run: |
+          [[ "$SCAN_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "scan_id tidak valid"; exit 1; }
+          [[ "$TARGET_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "repo tidak valid"; exit 1; }
+          [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha tidak valid"; exit 1; }
+          [[ -n "$CALLBACK_URL" ]] || { echo "Variable CALLBACK_URL belum diisi"; exit 1; }
+
+      - name: Ambil skrip scanner
+        uses: actions/checkout@v4
+        with:
+          path: tool
+          sparse-checkout: scanner
+          persist-credentials: false
+
+      - name: Ambil repo yang di-scan
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repo }}
+          ref: ${{ inputs.sha }}
+          path: target
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Scan (SonarQube + Trivy)
+        env:
+          CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}
+        run: node tool/scanner/run-scan.mjs "$GITHUB_WORKSPACE/target"
+
+      - name: Laporkan gagal
+        if: failure()
+        env:
+          CALLBACK_SECRET: ${{ secrets.CALLBACK_SECRET }}
+        run: |
+          node tool/scanner/notify-failed.mjs "Workflow gagal sebelum scan selesai. Lihat log di GitHub Actions."

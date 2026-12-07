@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T00:00:00Z",
+  "title": "Design System: Code Quality Lab",
+  "extensions": {
+    "colorMeta": {
+      "warm-ground": { "role": "neutral", "displayName": "Warm Ground", "canonical": "#fff4e6", "tonalRamp": ["#3a2a16", "#5c4527", "#8a6b43", "#b89670", "#dcc3a2", "#f0dcc2", "#fae9d4", "#fff4e6"] },
+      "oat-surface": { "role": "neutral", "displayName": "Oat Surface", "canonical": "#f7ebdd", "tonalRamp": ["#352a1e", "#55463a", "#7c6a59", "#a6927d", "#cbb8a2", "#e4d4c1", "#f7ebdd", "#fcf6ef"] },
+      "card-white": { "role": "neutral", "displayName": "Card White", "canonical": "#ffffff", "tonalRamp": ["#262626", "#474747", "#6b6b6b", "#919191", "#b8b8b8", "#dbdbdb", "#f2f2f2", "#ffffff"] },
+      "biscuit-line": { "role": "neutral", "displayName": "Biscuit Line", "canonical": "#e7dacb", "tonalRamp": ["#30271e", "#4f4236", "#756555", "#9e8d7c", "#c4b4a2", "#e7dacb", "#f3ebe1", "#faf6f1"] },
+      "espresso-ink": { "role": "neutral", "displayName": "Espresso Ink", "canonical": "#2b241f", "tonalRamp": ["#1a1512", "#2b241f", "#463c35", "#665a51", "#8a7d73", "#b0a59c", "#d6cec8", "#f2eeeb"] },
+      "cocoa-soft": { "role": "neutral", "displayName": "Cocoa Soft", "canonical": "#6f625a", "tonalRamp": ["#221c18", "#3a312b", "#544841", "#6f625a", "#8f837b", "#b2a8a1", "#d5ceca", "#f1edeb"] },
+      "sky-action": { "role": "primary", "displayName": "Sky Action", "canonical": "#7ccbf5", "tonalRamp": ["#05324c", "#0a4d73", "#0369a1", "#1f8fcc", "#5bbcf0", "#7ccbf5", "#b6e2fa", "#e3f4fd"] },
+      "sky-action-hover": { "role": "primary", "displayName": "Sky Action Hover", "canonical": "#5bbcf0" },
+      "sky-wash": { "role": "primary", "displayName": "Sky Wash", "canonical": "#e3f4fd" },
+      "harbor-blue": { "role": "primary", "displayName": "Harbor Blue", "canonical": "#0369a1", "tonalRamp": ["#021f31", "#03344f", "#034a72", "#0369a1", "#2e8bc2", "#6fb2db", "#b2d8ef", "#e6f3fb"] },
+      "status-ok": { "role": "tertiary", "displayName": "Status OK", "canonical": "#2e7d4f", "tonalRamp": ["#0f2a1a", "#174229", "#225e3b", "#2e7d4f", "#4f9d6e", "#86c19c", "#bfe0cb", "#e4f3ea"] },
+      "status-ok-soft": { "role": "tertiary", "displayName": "OK Soft", "canonical": "#e4f3ea" },
+      "status-wait": { "role": "tertiary", "displayName": "Status Wait", "canonical": "#9a5b00", "tonalRamp": ["#2e1b00", "#4d2e00", "#704300", "#9a5b00", "#c47e1f", "#e2ad5e", "#f3d6a6", "#fdf0d9"] },
+      "status-wait-soft": { "role": "tertiary", "displayName": "Wait Soft", "canonical": "#fdf0d9" },
+      "status-bad": { "role": "tertiary", "displayName": "Status Bad", "canonical": "#b42318", "tonalRamp": ["#360a07", "#5a110c", "#831a12", "#b42318", "#d4503f", "#ea8a7d", "#f6c2ba", "#fde7e4"] },
+      "status-bad-soft": { "role": "tertiary", "displayName": "Bad Soft", "canonical": "#fde7e4" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page H1, one per view; 1.875rem below 640px, 2.25rem above." },
+      "headline": { "displayName": "Summary Sentence", "purpose": "Plain-language result sentence with figures at weight 800; 1.5rem below 640px." },
+      "title": { "displayName": "Card Title", "purpose": "Card headings; side cards and category rows use 1.125rem." },
+      "body": { "displayName": "Body", "purpose": "Paragraphs and findings, 55-65ch." },
+      "lead": { "displayName": "Lead", "purpose": "Intro paragraph under an H1, Cocoa Soft, max 60ch." },
+      "label": { "displayName": "Label", "purpose": "Chips, metadata, secondary lines; tags and stat captions drop to 0.75rem." },
+      "code": { "displayName": "Code", "purpose": "File paths, rule keys, SHAs, package versions only." }
+    },
+    "shadows": [
+      { "name": "card-lift", "value": "0 1px 2px rgb(43 36 31 / 0.04), 0 8px 24px -12px rgb(43 36 31 / 0.12)", "purpose": "Every top-level card; never nested rows, tiles or chips." },
+      { "name": "input-focus-halo", "value": "0 0 0 4px var(--color-sky-soft)", "purpose": "Text field focus, paired with a Harbor Blue border." }
+    ],
+    "focus": [
+      { "name": "focus-outline", "value": "3px solid var(--color-sky-ink); outline-offset: 2px; border-radius: 0.5rem", "purpose": "Global :focus-visible for every interactive element except text fields." }
+    ],
+    "motion": [
+      { "name": "rise", "value": "420ms cubic-bezier(0.16, 1, 0.3, 1); translateY(6px) and opacity 0.6 to rest", "purpose": "Entrance of the first card on a page; only under prefers-reduced-motion: no-preference." },
+      { "name": "state-fast", "value": "150ms", "purpose": "Button background and 1px press, row hover, chip hover." },
+      { "name": "chevron-turn", "value": "rotate(180deg) on details[open]", "purpose": "Disclosure row chevron; row-link chevrons nudge 2px right on hover." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single filled action per view, sky blue with ink text.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m16 16-1.9-1.9\"/></svg>Scan sekarang</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 14px; background: #7ccbf5; color: #2b241f; padding: 12px 20px; font: 600 1rem/1.5 Figtree, ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms, transform 150ms; } .ds-btn-primary:hover { background: #5bbcf0; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; } .ds-btn-primary:disabled { background: #f7ebdd; color: #6f625a; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White outlined button for non-primary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Scan lagi</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e7dacb; border-radius: 14px; background: #ffffff; color: #2b241f; padding: 10px 16px; font: 500 1rem/1.5 Figtree, ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; } .ds-btn-secondary:hover { background: #f7ebdd; } .ds-btn-secondary:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Harbor Blue text button with icon, Sky Wash on hover (top bar sign-out).",
+      "html": "<button class=\"ds-btn-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><polyline points=\"16 17 21 12 16 7\"/><line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\"/></svg>Keluar</button>",
+      "css": ".ds-btn-quiet { display: inline-flex; align-items: center; gap: 6px; border: none; border-radius: 12px; background: transparent; color: #0369a1; padding: 8px 12px; font: 500 1rem/1.5 Figtree, ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-btn-quiet:hover { background: #e3f4fd; } .ds-btn-quiet:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Labelled field with a leading icon; Harbor Blue border and Sky Wash halo on focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Link repo GitHub</span><span class=\"ds-field-wrap\"><svg class=\"ds-field-icon\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 17H7A5 5 0 0 1 7 7h2\"/><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"/><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"/></svg><input class=\"ds-input\" placeholder=\"https://github.com/kelompok3/sistem-perpustakaan\"></span></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: Figtree, ui-sans-serif, system-ui, sans-serif; color: #2b241f; } .ds-field-label { font-weight: 600; } .ds-field-wrap { position: relative; display: block; } .ds-field-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #6f625a; pointer-events: none; } .ds-input { width: 100%; box-sizing: border-box; border: 1px solid #e7dacb; border-radius: 14px; background: #ffffff; color: #2b241f; padding: 12px 16px 12px 44px; font-family: inherit; font-size: 1rem; line-height: 1.5; caret-color: #0369a1; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: #6f625a; } .ds-input:focus { outline: none; border-color: #0369a1; box-shadow: 0 0 0 4px #e3f4fd; }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "description": "Logo and name left; user, avatar and sign-out right; translucent warm ground.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-brand\" href=\"#\"><svg viewBox=\"0 0 36 36\" width=\"36\" height=\"36\" aria-hidden=\"true\"><rect width=\"36\" height=\"36\" rx=\"11\" fill=\"#e3f4fd\"/><path d=\"M14 10c-2.5 0-3.5 1.2-3.5 3.5v2.2c0 1.4-.8 2.3-2.2 2.3 1.4 0 2.2.9 2.2 2.3v2.2c0 2.3 1 3.5 3.5 3.5M22 10c2.5 0 3.5 1.2 3.5 3.5v2.2c0 1.4.8 2.3 2.2 2.3-1.4 0-2.2.9-2.2 2.3v2.2c0 2.3-1 3.5-3.5 3.5\" fill=\"none\" stroke=\"#0369a1\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"m15.2 18.3 2 2 3.8-4.4\" fill=\"none\" stroke=\"#2b241f\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Code Quality Lab</a><div class=\"ds-user\"><div class=\"ds-user-text\"><p class=\"ds-user-name\">Asisten Demo</p><p class=\"ds-user-role\">Asisten · @asisten-demo</p></div><span class=\"ds-avatar\">A</span><button class=\"ds-signout\">Keluar</button></div></header>",
+      "css": ".ds-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 32px; background: rgb(255 244 230 / 0.9); border-bottom: 1px solid rgb(231 218 203 / 0.7); font-family: Figtree, ui-sans-serif, system-ui, sans-serif; color: #2b241f; } .ds-brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.125rem; letter-spacing: -0.025em; color: inherit; text-decoration: none; border-radius: 12px; } .ds-user { display: flex; align-items: center; gap: 12px; } .ds-user-text { text-align: right; line-height: 1.25; } .ds-user-text p { margin: 0; } .ds-user-name { font-weight: 600; } .ds-user-role { font-size: 0.875rem; color: #6f625a; } .ds-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; background: #f7ebdd; color: #6f625a; font-weight: 600; } .ds-signout { border: none; background: transparent; color: #0369a1; font-family: inherit; font-size: 1rem; font-weight: 500; line-height: 1.5; padding: 8px 12px; border-radius: 12px; cursor: pointer; } .ds-signout:hover { background: #e3f4fd; } .ds-signout:focus-visible, .ds-brand:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "status-chip-done",
+      "description": "Pill status labels in the status family, never the action colour.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ds-chip-ok\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>Selesai</span><span class=\"ds-chip ds-chip-wait\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg>Antre</span><span class=\"ds-chip ds-chip-bad\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg>Gagal</span></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 10px; font: 600 0.875rem/1.43 Figtree, ui-sans-serif, system-ui, sans-serif; white-space: nowrap; } .ds-chip-ok { background: #e4f3ea; color: #2e7d4f; } .ds-chip-wait { background: #fdf0d9; color: #9a5b00; } .ds-chip-bad { background: #fde7e4; color: #b42318; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White, 24px corners, biscuit border, soft lift; one idea per card.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Scan terbaru</h2><p class=\"ds-card-body\">Belum ada scan. Mulai dari repo kelompok kamu di atas; hasilnya akan muncul di sini.</p></section>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid #e7dacb; border-radius: 24px; box-shadow: 0 1px 2px rgb(43 36 31 / 0.04), 0 8px 24px -12px rgb(43 36 31 / 0.12); padding: 32px; font-family: Figtree, ui-sans-serif, system-ui, sans-serif; color: #2b241f; } .ds-card-title { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.025em; } .ds-card-body { margin: 8px 0 0; color: #6f625a; line-height: 1.55; max-width: 55ch; }"
+    },
+    {
+      "name": "Category Disclosure Row",
+      "kind": "custom",
+      "description": "Signature row: category name, hint, tabular count and debt, rotating chevron, ink-tint debt bar.",
+      "html": "<details class=\"ds-cat\" open><summary class=\"ds-cat-sum\"><span class=\"ds-cat-name\"><b>Dispensables</b><span>Kode yang sebenarnya tidak diperlukan · Dead Code, Comments</span></span><span class=\"ds-cat-fig\"><b>7 temuan</b><span>34 mnt</span></span><svg class=\"ds-cat-chev\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg><span class=\"ds-cat-bar\"><span style=\"width:100%\"></span></span></summary><div class=\"ds-cat-body\"><div class=\"ds-finding\"><p class=\"ds-mono\">app/Models/Anggota.php:88</p><p>Remove this unused private method.</p></div></div></details>",
+      "css": ".ds-cat { font-family: Figtree, ui-sans-serif, system-ui, sans-serif; color: #2b241f; background: #ffffff; } .ds-cat-sum { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 10px 16px; padding: 20px 32px; cursor: pointer; list-style: none; transition: background-color 150ms; } .ds-cat-sum::-webkit-details-marker { display: none; } .ds-cat-sum:hover { background: rgb(255 244 230 / 0.6); } .ds-cat-sum:focus-visible { outline: 3px solid #0369a1; outline-offset: 2px; } .ds-cat-name b { display: block; font-size: 1.125rem; } .ds-cat-name span, .ds-cat-fig span { display: block; color: #6f625a; } .ds-cat-fig { text-align: right; font-variant-numeric: tabular-nums; } .ds-cat-fig b { display: block; } .ds-cat-chev { color: #6f625a; transition: transform 150ms; } .ds-cat[open] .ds-cat-chev { transform: rotate(180deg); } .ds-cat-bar { grid-column: 1 / -1; height: 10px; border-radius: 9999px; background: #f7ebdd; overflow: hidden; } .ds-cat-bar span { display: block; height: 100%; border-radius: 9999px; background: rgb(111 98 90 / 0.7); } .ds-cat-body { background: rgb(255 244 230 / 0.5); padding: 16px 32px 24px; } .ds-finding { background: #ffffff; border: 1px solid rgb(231 218 203 / 0.8); border-radius: 16px; padding: 12px 16px; } .ds-finding p { margin: 4px 0 0; } .ds-mono { font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', monospace; font-size: 0.875rem; margin: 0 !important; }"
+    },
+    {
+      "name": "Comparison Bars",
+      "kind": "custom",
+      "description": "Signature before/after debt pair in ink tints with a status-coloured delta sentence.",
+      "html": "<div class=\"ds-cmp\"><div><div class=\"ds-cmp-row\"><span>Sebelum</span><b>2 jam 52 mnt</b></div><div class=\"ds-cmp-track\"><span style=\"width:100%;background:rgb(43 36 31 / 0.25)\"></span></div></div><div><div class=\"ds-cmp-row\"><span>Sekarang</span><b>1 jam 6 mnt</b></div><div class=\"ds-cmp-track\"><span style=\"width:38%;background:rgb(43 36 31 / 0.7)\"></span></div></div><p class=\"ds-cmp-delta\">Debt berkurang 1 jam 46 mnt</p></div>",
+      "css": ".ds-cmp { display: grid; gap: 12px; font-family: Figtree, ui-sans-serif, system-ui, sans-serif; color: #2b241f; font-variant-numeric: tabular-nums; } .ds-cmp-row { display: flex; justify-content: space-between; font-size: 0.875rem; } .ds-cmp-row span { color: #6f625a; } .ds-cmp-track { margin-top: 4px; height: 12px; border-radius: 9999px; background: #f7ebdd; overflow: hidden; } .ds-cmp-track span { display: block; height: 100%; border-radius: 9999px; } .ds-cmp-delta { margin: 4px 0 0; font-size: 1.125rem; font-weight: 700; color: #2e7d4f; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Friendly Lab Bench",
+    "overview": "A warm, plain-spoken working tool that a lab assistant can project in front of a class. Everything sits on a peach-cream ground; content lives in soft white cards with generous 24px corners, one idea per card. The voice is an assistant talking, not a dashboard reporting: summary sentences carry the figures (\"Commit ini punya 11 code smell dengan technical debt 1 jam 6 mnt.\"), and numbers are set in tabular figures so they line up and trace back to a commit.\n\nColour is rationed. The ground, cards and ink are all warm browns and creams; the only bright colour is light sky blue, and it marks things you can press. Status (done, running, failed) has its own green, amber and red family that never doubles as action. Data bars are drawn in ink tints, so magnitude reads as weight rather than alarm.\n\nDensity is relaxed: large type for projection, 24–32px card padding, rows with breathing room, and long content folded behind native disclosure rows rather than crammed into grey rule tables.",
+    "keyCharacteristics": [
+      "Warm cream ground (#fff4e6) with white cards, biscuit borders and a soft two-layer shadow",
+      "Light sky blue reserved for pressable things; status colours kept separate",
+      "Figtree throughout, bold and slightly tight for headings; system mono only for code, paths, rules and SHAs",
+      "Tabular numerals on every figure",
+      "Rounded everything: 24px cards, 14px controls, 16px inner tiles, pill chips",
+      "Lucide line icons at small sizes, decorative and `aria-hidden`"
+    ],
+    "rules": [
+      { "name": "The Only Bright Thing Is Pressable Rule", "body": "Sky blue appears only on elements that act: the primary button fill, links, quiet buttons, link chips, focus. Never use it for data, status, headings or decoration.", "section": "colors" },
+      { "name": "The One Filled Action Rule", "body": "A view carries at most one Sky Action filled button. Everything else is secondary (white with border), quiet (Harbor Blue text) or a link.", "section": "colors" },
+      { "name": "The Status Is Not Action Rule", "body": "Green, amber and red describe a scan's state or a finding's severity and are never used for buttons or links. Data magnitudes (debt bars) are drawn in ink tints, not status colours.", "section": "colors" },
+      { "name": "The Tabular Figures Rule", "body": "Every count, duration and delta uses tabular numerals (`.tnum`), so columns and before/after pairs align.", "section": "typography" },
+      { "name": "The Sentence Over Grid Rule", "body": "Lead a result with a sentence that states the key figures in words; supporting figures follow in a single Cocoa Soft line, not a stat-card grid.", "section": "typography" },
+      { "name": "The One Lift Rule", "body": "Only top-level cards carry the shadow. Inner rows, tiles and chips stay flat and use border or tone.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep Sky Action (#7ccbf5) for the single filled primary button per view, with Espresso Ink text, never white text.",
+      "**Do** use Harbor Blue (#0369a1) for every text link, quiet button and focus outline.",
+      "**Do** give every top-level block its own white card with the 24px radius and card-lift shadow; one idea per card.",
+      "**Do** set all figures in tabular numerals and lead results with a plain-language sentence.",
+      "**Do** draw quantity bars in ink tints on an Oat Surface pill track.",
+      "**Do** use Lucide line icons at 16–20px, `aria-hidden`, at stroke 1.75 beside text.",
+      "**Do** reserve monospace for code content: paths, rule keys, SHAs, package versions."
+    ],
+    "donts": [
+      "**Don't** use sky blue for status, data, headings or decoration.",
+      "**Don't** use green, amber or red for buttons or links; they describe state only.",
+      "**Don't** build dense grey rule tables or a sidebar dashboard; fold detail behind disclosure rows instead.",
+      "**Don't** put shadows on nested rows, tiles or chips.",
+      "**Don't** introduce sharp corners or radii outside the 6/12/14/16/24px and pill steps.",
+      "**Don't** set body or headings in a system or monospace face; Figtree carries all UI text."
+    ]
+  }
+}
