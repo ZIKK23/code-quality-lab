@@ -79,8 +79,17 @@ const SEVERITY_LABEL: Record<string, string> = {
   UNKNOWN: "Lainnya",
 };
 
+// Skala lama SonarQube (dan BLOCKER/INFO di skala baru) disamakan ke empat tingkat di atas.
+const SEVERITY_ALIAS: Record<string, string> = {
+  BLOCKER: "CRITICAL",
+  MAJOR: "MEDIUM",
+  MINOR: "LOW",
+  INFO: "LOW",
+};
+
 export function SeverityTag({ severity }: { severity: string }) {
-  const key = SEVERITY_LABEL[severity] ? severity : "UNKNOWN";
+  const normalized = SEVERITY_ALIAS[severity] ?? severity;
+  const key = SEVERITY_LABEL[normalized] ? normalized : "UNKNOWN";
   return (
     <span className={`inline-block rounded-md px-1.5 py-0.5 text-xs font-semibold ${SEVERITY_STYLE[key]}`}>
       {SEVERITY_LABEL[key]}

@@ -31,8 +31,9 @@ export function componentToFile(component, projectKey) {
 }
 
 function issueSeverity(issue) {
+  // Utamakan impact maintainability; rule HTML/aksesibilitas kadang hanya punya impact lain.
   const maintainability = issue.impacts?.find((i) => i.softwareQuality === "MAINTAINABILITY");
-  return maintainability?.severity ?? issue.severity ?? null;
+  return maintainability?.severity ?? issue.impacts?.[0]?.severity ?? issue.severity ?? null;
 }
 
 export function compactIssues(rawIssues, projectKey) {
