@@ -86,6 +86,23 @@ async function createToken() {
   return token;
 }
 
+// SonarQube baru memakai profil "Sonar way core" (aturan minimal) sebagai default di instalasi
+// baru, sehingga hampir tidak ada code smell yang terdeteksi. Pakai profil terlengkap per bahasa.
+const PREFERRED_PROFILE = "Sonar way comprehensive";
+
+async function useComprehensiveProfiles() {
+  const { profiles } = await sonarJson("/api/qualityprofiles/search");
+  const targets = profiles.filter((p) => p.name === PREFERRED_PROFILE && !p.isDefault);
+  for (const profile of targets) {
+    const res = await sonar(
+      `/api/qualityprofiles/set_default?language=${encodeURIComponent(profile.language)}&qualityProfile=${encodeURIComponent(profile.name)}`,
+      { method: "POST" },
+    );
+    if (!res.ok) throw new Error(`Gagal memakai profil ${PREFERRED_PROFILE} untuk ${profile.language} (${res.status})`);
+  }
+  log(`profil aturan: ${PREFERRED_PROFILE} (${targets.length} bahasa)`);
+}
+
 // Pesan error execFileSync memuat perintah lengkap (termasuk token): jangan diteruskan.
 function run(label, args, options) {
   try {
@@ -191,6 +208,7 @@ async function main() {
   log("menunggu SonarQube siap…");
   await waitForSonar();
   const token = await createToken();
+  await useComprehensiveProfiles();
 
   log("menjalankan sonar-scanner…");
   runScanner(token);
