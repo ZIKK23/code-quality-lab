@@ -16,7 +16,7 @@ import { requireProfile } from "@/lib/auth";
 import { compareFindings } from "@/lib/compare";
 import { formatDateTime, formatNumber, shortSha, timeAgo } from "@/lib/format";
 import { getFindings, getPreviousScan, getScan, isStale, type Finding, type Scan } from "@/lib/scans";
-import { formatMinutes, MANUAL_SMELLS, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
+import { formatMinutes, MANUAL_SMELLS, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
 
 export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
   const profile = await requireProfile();
@@ -178,7 +178,7 @@ const CATEGORY_HINT: Record<SmellCategory, string> = {
   "Change Preventers": "Satu perubahan memaksa banyak perubahan lain",
   Dispensables: "Kode yang sebenarnya tidak diperlukan",
   Couplers: "Class terlalu saling bergantung",
-  Lainnya: "Rule SonarQube yang belum dipetakan ke katalog",
+  "Di luar katalog": "Temuan SonarQube yang bukan code smell Fowler",
 };
 
 function groupByCategory(findings: Finding[]): CategoryGroup[] {
@@ -205,8 +205,8 @@ function groupByCategory(findings: Finding[]): CategoryGroup[] {
       };
     })
     .sort((a, b) => {
-      if (a.category === "Lainnya") return 1;
-      if (b.category === "Lainnya") return -1;
+      if (a.category === OUTSIDE_CATALOG) return 1;
+      if (b.category === OUTSIDE_CATALOG) return -1;
       return byDebt(a, b) || b.count - a.count;
     });
 }

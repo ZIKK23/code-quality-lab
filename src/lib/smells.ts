@@ -9,7 +9,10 @@ export type SmellCategory =
   | "Change Preventers"
   | "Dispensables"
   | "Couplers"
-  | "Lainnya";
+  | "Di luar katalog";
+
+/** Kategori untuk rule SonarQube yang memang bukan code smell Fowler (HTML, CSS, penamaan, dll.). */
+export const OUTSIDE_CATALOG: SmellCategory = "Di luar katalog";
 
 export type Smell = {
   name: string;
@@ -28,7 +31,14 @@ const SMELLS = {
   duplicate: { name: "Duplicate Code", category: "Dispensables", url: guru("duplicate-code") },
   deadCode: { name: "Dead Code", category: "Dispensables", url: guru("dead-code") },
   comments: { name: "Comments", category: "Dispensables", url: guru("comments") },
-  other: { name: "Belum dipetakan", category: "Lainnya", url: null },
+} satisfies Record<string, Smell>;
+
+// Rule di luar katalog Fowler tetap diberi nama jenisnya supaya jelas ini temuan apa.
+const OUTSIDE = {
+  html: { name: "HTML & aksesibilitas", category: OUTSIDE_CATALOG, url: null },
+  css: { name: "CSS", category: OUTSIDE_CATALOG, url: null },
+  naming: { name: "Konvensi penamaan", category: OUTSIDE_CATALOG, url: null },
+  other: { name: "Aturan SonarQube lain", category: OUTSIDE_CATALOG, url: null },
 } satisfies Record<string, Smell>;
 
 const RULE_TO_SMELL: Record<string, Smell> = {
@@ -38,11 +48,14 @@ const RULE_TO_SMELL: Record<string, Smell> = {
   S1541: SMELLS.longMethod, // cyclomatic complexity terlalu tinggi
   S134: SMELLS.longMethod, // if/for/while bersarang terlalu dalam
   S1067: SMELLS.longMethod, // ekspresi boolean terlalu rumit
+  S3358: SMELLS.longMethod, // ternary bersarang
+  S2004: SMELLS.longMethod, // function bersarang terlalu dalam (JS)
 
   // Large Class
   S104: SMELLS.largeClass, // file terlalu banyak baris
   S1448: SMELLS.largeClass, // class terlalu banyak method
   S1820: SMELLS.largeClass, // class terlalu banyak field
+  S1311: SMELLS.largeClass, // class terlalu rumit (PHP)
 
   // Long Parameter List
   S107: SMELLS.longParams,
@@ -57,6 +70,8 @@ const RULE_TO_SMELL: Record<string, Smell> = {
   S1192: SMELLS.duplicate, // string literal diulang-ulang
   S4144: SMELLS.duplicate, // dua fungsi isinya identik
   S1871: SMELLS.duplicate, // dua cabang if/switch isinya identik
+  S3923: SMELLS.duplicate, // semua cabang if/switch isinya sama
+  S1862: SMELLS.duplicate, // kondisi if/else if yang sama diulang
 
   // Dead Code
   S1172: SMELLS.deadCode, // parameter tidak dipakai
@@ -65,14 +80,30 @@ const RULE_TO_SMELL: Record<string, Smell> = {
   S1481: SMELLS.deadCode, // variabel lokal tidak dipakai
   S1854: SMELLS.deadCode, // assignment yang tidak pernah dibaca
   S1128: SMELLS.deadCode, // import tidak dipakai
+  S1763: SMELLS.deadCode, // kode setelah return/throw tidak pernah jalan
+  S3626: SMELLS.deadCode, // return/continue yang tidak perlu
+  S1116: SMELLS.deadCode, // statement kosong (;;)
+  S108: SMELLS.deadCode, // blok kosong
+  S1186: SMELLS.deadCode, // function kosong
+  S4165: SMELLS.deadCode, // assignment yang tidak mengubah apa pun
 
   // Comments
   S125: SMELLS.comments, // kode yang di-comment
+  S1135: SMELLS.comments, // komentar TODO
+  S1134: SMELLS.comments, // komentar FIXME
 };
 
+// Aturan penamaan (nama class/function/variabel tidak sesuai konvensi).
+const NAMING_RULES = new Set(["S100", "S101", "S114", "S115", "S116", "S117", "S1542"]);
+
 export function smellForRule(rule: string): Smell {
-  const number = rule.split(":").pop() ?? rule;
-  return RULE_TO_SMELL[number] ?? SMELLS.other;
+  const [language, number = language] = rule.split(":");
+  // Rule HTML/CSS punya penomoran sendiri, jadi jangan dicocokkan ke tabel PHP/JS.
+  const lang = language.toLowerCase();
+  if (lang === "web") return OUTSIDE.html;
+  if (lang === "css") return OUTSIDE.css;
+  if (NAMING_RULES.has(number)) return OUTSIDE.naming;
+  return RULE_TO_SMELL[number] ?? OUTSIDE.other;
 }
 
 /** Smell yang tidak terdeteksi otomatis. Ditampilkan sebagai pengingat analisis manual. */
