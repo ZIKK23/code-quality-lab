@@ -28,6 +28,8 @@ const EXCLUSIONS = [
   "**/.next/**",
   "**/*.min.js",
   "**/*.min.css",
+  "**/.sonar-home/**",
+  "**/.scannerwork/**",
 ].join(",");
 
 const target = process.argv[2];
@@ -84,24 +86,35 @@ async function createToken() {
   return token;
 }
 
+// Pesan error execFileSync memuat perintah lengkap (termasuk token): jangan diteruskan.
+function run(label, args, options) {
+  try {
+    return execFileSync("docker", args, options);
+  } catch (error) {
+    const code = error.status ?? error.signal ?? "?";
+    throw new Error(`${label} gagal (kode ${code}). Detail ada di log GitHub Actions.`);
+  }
+}
+
 function runScanner(token) {
   // File konfigurasi milik repo mahasiswa tidak dipakai: semua setting dari sini.
   rmSync(join(target, "sonar-project.properties"), { force: true });
 
   const uid = execFileSync("id", ["-u"]).toString().trim();
   const gid = execFileSync("id", ["-g"]).toString().trim();
-  execFileSync(
-    "docker",
+  run(
+    "sonar-scanner",
     [
       "run", "--rm", "--network", "host", "--user", `${uid}:${gid}`,
       "-e", `SONAR_HOST_URL=${SONAR}`,
       "-e", `SONAR_TOKEN=${token}`,
-      "-e", "SONAR_USER_HOME=/tmp/sonar-home",
+      "-e", "SONAR_USER_HOME=/usr/src/.sonar-home",
       "-v", `${target}:/usr/src`,
       SCANNER_IMAGE,
       `-Dsonar.projectKey=${PROJECT}`,
       "-Dsonar.sources=.",
       `-Dsonar.exclusions=${EXCLUSIONS}`,
+      "-Dsonar.working.directory=/usr/src/.scannerwork",
       "-Dsonar.scm.disabled=true",
       "-Dsonar.qualitygate.wait=false",
     ],
@@ -153,8 +166,8 @@ async function fetchIssues() {
 
 function runTrivy() {
   const cache = join(homedir(), ".cache", "trivy");
-  const output = execFileSync(
-    "docker",
+  const output = run(
+    "Trivy",
     [
       "run", "--rm",
       "-v", `${target}:/src:ro`,
@@ -162,7 +175,7 @@ function runTrivy() {
       TRIVY_IMAGE,
       "fs", "--quiet", "--format", "json",
       "--scanners", "vuln,secret,misconfig",
-      "--skip-dirs", "/src/vendor,/src/node_modules,/src/.scannerwork",
+      "--skip-dirs", "/src/vendor,/src/node_modules,/src/.scannerwork,/src/.sonar-home",
       "/src",
     ],
     { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"], timeout: 10 * 60_000 },
