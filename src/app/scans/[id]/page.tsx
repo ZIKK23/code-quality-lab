@@ -17,7 +17,7 @@ import { compareFindings } from "@/lib/compare";
 import { formatDateTime, formatNumber, shortSha, timeAgo } from "@/lib/format";
 import type { GitHistory } from "@/lib/scan-payload";
 import { getFindings, getPreviousScan, getScan, isStale, type Finding, type Scan } from "@/lib/scans";
-import { formatMinutes, isCandidate, MANUAL_SMELLS, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
+import { candidateSource, formatMinutes, isCandidate, MANUAL_SMELLS, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
 
 export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
   const profile = await requireProfile();
@@ -30,6 +30,8 @@ export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
   const stale = isStale(scan);
   const active = (scan.status === "queued" || scan.status === "running") && !stale;
   const findings = scan.status === "done" ? await getFindings(scan.id) : [];
+  // Semua hasil di satu daftar: temuan SonarQube + kandidat struktur PHP (tersimpan) + kandidat riwayat git.
+  const all = [...findings, ...gitFindings(scan.git_history)];
 
   return (
     <>
@@ -40,11 +42,11 @@ export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
           Semua scan
         </Link>
 
-        <ScanHeader scan={scan} stale={stale} findings={findings} />
+        <ScanHeader scan={scan} stale={stale} findings={all} />
 
         {active && <ProgressCard scan={scan} />}
         {(scan.status === "failed" || stale) && <FailedCard scan={scan} stale={stale} />}
-        {scan.status === "done" && <Results scan={scan} findings={findings} />}
+        {scan.status === "done" && <Results scan={scan} findings={findings} all={all} />}
       </main>
       {active && <AutoRefresh seconds={10} />}
     </>
@@ -66,6 +68,7 @@ function splitFindings(findings: Finding[]) {
     candidateCount: candidates.length,
     // Jenis smell kandidat, yang paling sering dulu (untuk contoh di headline).
     candidateSmells: countBySmell(candidates).map(([name]) => name),
+    candidateSources: [...new Set(candidates.map((f) => candidateSource(f.rule)))],
   };
 }
 
@@ -128,7 +131,8 @@ function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
     );
   }
 
-  const { fowlerCount, fowlerDebt, otherCount, otherDebt, candidateCount, candidateSmells } = splitFindings(findings);
+  const { fowlerCount, fowlerDebt, otherCount, otherDebt, candidateCount, candidateSmells, candidateSources } =
+    splitFindings(findings);
   const shown = candidateSmells.slice(0, 2).join(", ");
   const examples = candidateSmells.length > 2 ? `${shown}, dan lainnya` : candidateSmells.join(" dan ");
   return (
@@ -154,7 +158,7 @@ function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
       )}
       {candidateCount > 0 && (
         <p className="tnum mt-3 text-lg">
-          Analisis struktur PHP juga menemukan{" "}
+          Analisis {candidateSources.join(" dan ")} juga menemukan{" "}
           <strong className="font-bold">{formatNumber(candidateCount)} kandidat smell</strong> ({examples}) yang
           perlu dicek manual. Kandidat tidak dihitung ke debt.
         </p>
@@ -276,23 +280,29 @@ function groupByCategory(findings: Finding[]): CategoryGroup[] {
     });
 }
 
-async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) {
+async function Results({ scan, findings, all }: { scan: Scan; findings: Finding[]; all: Finding[] }) {
   const previous = await getPreviousScan(scan);
   const previousFindings = previous ? await getFindings(previous.id) : [];
-  const groups = groupByCategory(findings);
+  const groups = groupByCategory(all);
   const maxDebt = Math.max(1, ...groups.map((g) => g.debt));
+  const flagged = new Set(all.filter((f) => isCandidate(f.rule)).map((f) => smellForRule(f.rule).name));
+  const undetected = MANUAL_SMELLS.filter((s) => !flagged.has(s.name));
 
-  // Urutan sumber: kategori → perbandingan & keamanan → analisis manual, supaya di layar
-  // sempit kartu perbandingan langsung muncul setelah daftar kategori.
+  // Urutan sumber: kategori → perbandingan & keamanan, supaya di layar sempit kartu perbandingan
+  // langsung muncul setelah daftar kategori. Perbandingan hanya memakai temuan yang tersimpan per scan.
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]">
-      <Card className="overflow-hidden lg:col-start-1 lg:row-start-1">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <Card className="overflow-hidden">
         <div className="px-6 pt-6 pb-2 sm:px-8">
           <h2 className="text-xl font-bold tracking-tight">Code smell per kategori</h2>
           <p className="mt-1 max-w-[62ch] text-ink-soft">
-            Lima kategori katalog Fowler / refactoring.guru, diurutkan dari debt terbesar. Buka kategori untuk
-            melihat jenis smell, file, dan barisnya. File test (folder <code>tests/</code>, <code>*.test.js</code>,
-            <code>*Test.php</code>, dan sejenisnya) tidak dihitung.
+            Semua hasil scan di satu tempat: temuan SonarQube, kandidat dari analisis struktur PHP (Code Smell
+            Explorer), dan kandidat dari riwayat git, dikelompokkan ke lima kategori Fowler / refactoring.guru.
+            Kandidat perlu dicek sendiri di kode dan tidak dihitung ke debt.
+          </p>
+          <p className="mt-2 max-w-[62ch] text-sm text-ink-soft">
+            File test (folder <code>tests/</code>, <code>*.test.js</code>, <code>*Test.php</code>, dan sejenisnya)
+            tidak dihitung. <GitNote git={scan.git_history} />
           </p>
           {scan.issues_truncated && (
             <p className="mt-3 rounded-xl bg-wait-soft px-4 py-2.5 text-sm font-medium text-wait">
@@ -307,18 +317,23 @@ async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) 
             ))}
           </ul>
         ) : (
-          <p className="px-6 pt-2 pb-8 text-ink-soft sm:px-8">SonarQube tidak menemukan code smell pada commit ini.</p>
+          <p className="px-6 pt-2 pb-8 text-ink-soft sm:px-8">Tidak ada code smell yang ditemukan pada commit ini.</p>
+        )}
+        {undetected.length > 0 && (
+          <div className="border-t border-line/70 px-6 py-5 sm:px-8">
+            <h3 className="font-semibold">Tidak terdeteksi otomatis</h3>
+            <p className="mt-0.5 max-w-[62ch] text-sm text-ink-soft">
+              Smell ini tidak muncul di scan, tapi bukan berarti tidak ada: analisis struktur hanya membaca kode PHP
+              dan ambang metriknya bisa melewatkan kasus kecil. Periksa sendiri.
+            </p>
+            <SmellChips smells={undetected} />
+          </div>
         )}
       </Card>
 
-      <div className="grid gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <div className="grid gap-6">
         <ComparisonCard scan={scan} previous={previous} findings={findings} previousFindings={previousFindings} />
         <SecurityCard scan={scan} />
-      </div>
-
-      <div className="grid gap-6 lg:col-start-1 lg:row-start-2">
-      <GitHistoryCard git={scan.git_history} />
-      <ManualCard findings={findings} git={scan.git_history} />
       </div>
     </div>
   );
@@ -340,45 +355,6 @@ function SmellChips({ smells }: { smells: Smell[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/**
- * Smell yang tidak bisa dipastikan SonarQube, dipisah menurut hasil scan ini: yang sudah punya kandidat
- * (analisis struktur PHP atau riwayat git) dan yang tidak terdeteksi otomatis sama sekali.
- */
-function ManualCard({ findings, git }: { findings: Finding[]; git: Scan["git_history"] }) {
-  const flagged = new Set(findings.filter((f) => isCandidate(f.rule)).map((f) => smellForRule(f.rule).name));
-  if (git?.coupling.length) flagged.add("Shotgun Surgery");
-  if (git?.hotspots.length) flagged.add("Divergent Change");
-  const found = MANUAL_SMELLS.filter((s) => flagged.has(s.name));
-  const rest = MANUAL_SMELLS.filter((s) => !flagged.has(s.name));
-
-  return (
-    <Card className="p-6 sm:p-8">
-      <h2 className="text-lg font-bold tracking-tight">Perlu dicek manual</h2>
-      <p className="mt-1 max-w-[62ch] text-ink-soft">
-        SonarQube tidak bisa memastikan smell di bawah. Analisis struktur (khusus PHP) dan riwayat git hanya
-        memberi kandidat dari metrik, jadi keputusan akhirnya tetap dari membaca kode.
-      </p>
-      {found.length > 0 && (
-        <>
-          <h3 className="mt-5 font-semibold">Ada kandidat di scan ini</h3>
-          <p className="mt-0.5 text-sm text-ink-soft">Lihat file dan barisnya di kategori atau riwayat git di atas.</p>
-          <SmellChips smells={found} />
-        </>
-      )}
-      {rest.length > 0 && (
-        <>
-          <h3 className="mt-5 font-semibold">{found.length ? "Tidak terdeteksi otomatis" : "Belum ada kandidat"}</h3>
-          <p className="mt-0.5 text-sm text-ink-soft">
-            Bukan berarti bebas smell: analisis struktur hanya membaca kode PHP, dan ambang metriknya bisa
-            melewatkan kasus kecil. Periksa sendiri.
-          </p>
-          <SmellChips smells={rest} />
-        </>
-      )}
-    </Card>
   );
 }
 
@@ -449,114 +425,47 @@ function CategoryRow({ group, maxDebt }: { group: CategoryGroup; maxDebt: number
 
 const FINDING_PREVIEW = 5;
 const TRIVY_PREVIEW = 4;
-const GIT_PREVIEW = 5;
 const MIN_GIT_COMMITS = 10;
 
-/** Dua segmen terakhir path ("Controllers/OrderController.php"), path lengkap di tooltip. */
-function ShortPath({ path }: { path: string }) {
-  return (
-    <span title={path} className="block truncate font-mono text-sm text-ink">
-      {path.split("/").slice(-2).join("/")}
-    </span>
-  );
+/**
+ * Kandidat dari riwayat git dijadikan baris temuan (rule "git:<smell>") supaya tampil di kategori yang sama
+ * dengan hasil SonarQube dan analisis struktur. Tidak disimpan per temuan, jadi tidak ikut perbandingan.
+ */
+function gitFindings(git: GitHistory | null | undefined): Finding[] {
+  if (!git || git.commits < MIN_GIT_COMMITS) return [];
+  const base = { severity: null, line: null, effort_minutes: 0 };
+  const coupling = git.coupling.map((pair, i) => ({
+    ...base,
+    id: -1 - i,
+    rule: "git:shotgun-surgery",
+    file: pair.a,
+    message: `Sering berubah bersama ${pair.b}: ${formatNumber(pair.shared)}× bersamaan, ${pair.degree}% dari perubahan keduanya`,
+    fingerprint: `git|${pair.a}|${pair.b}`,
+  }));
+  const hotspots = git.hotspots.map((spot, i) => ({
+    ...base,
+    id: -10_001 - i,
+    rule: "git:divergent-change",
+    file: spot.file,
+    message: `Diubah di ${formatNumber(spot.revisions)} commit oleh ${formatNumber(spot.authors)} orang, bersama ${formatNumber(spot.partners)} file lain`,
+    fingerprint: `git|${spot.file}`,
+  }));
+  return [...coupling, ...hotspots];
 }
 
-function GitHistoryCard({ git }: { git: GitHistory | null | undefined }) {
-  // undefined: kolom git_history belum ada di database (migrasi belum dijalankan).
-  if (git === undefined) return null;
-
-  return (
-    <Card className="p-6 sm:p-8">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight">Riwayat perubahan (git)</h2>
-        <GitCommitHorizontal aria-hidden className="size-5 text-ink-soft" strokeWidth={1.75} />
-      </div>
-
-      {!git ? (
-        <p className="mt-1 max-w-[62ch] text-ink-soft">
-          Riwayat git belum dianalisis untuk scan ini. Scan ulang repo ini untuk melihatnya.
-        </p>
-      ) : git.commits < MIN_GIT_COMMITS ? (
-        <p className="mt-1 max-w-[62ch] text-ink-soft">
-          Baru ada {formatNumber(git.commits)} commit yang mengubah kode aplikasi. Butuh minimal {MIN_GIT_COMMITS}{" "}
-          commit supaya pola perubahannya bisa dibaca.
-        </p>
-      ) : (
-        <>
-          <p className="mt-1 max-w-[62ch] text-ink-soft">
-            Dari {formatNumber(git.commits)} commit terakhir (file test, vendor, dan migrasi tidak dihitung). Ini{" "}
-            <strong className="font-semibold text-ink">kandidat</strong> untuk dicek di kode, bukan vonis.
-          </p>
-
-          <div className="mt-5 grid gap-6">
-            <section>
-              <h3 className="font-bold">Sering berubah bersamaan</h3>
-              <p className="text-sm text-ink-soft">
-                Kandidat{" "}
-                <a className={textLink} href="https://refactoring.guru/smells/shotgun-surgery" target="_blank" rel="noreferrer">
-                  Shotgun Surgery
-                </a>
-                : satu perubahan harus menyentuh beberapa file sekaligus.
-              </p>
-              {git.coupling.length ? (
-                <div className="mt-3 overflow-hidden rounded-2xl border border-line/80">
-                  <ShowMore
-                    items={git.coupling}
-                    limit={GIT_PREVIEW}
-                    noun="pasangan"
-                    listClassName="divide-y divide-line/70"
-                    render={(pair) => (
-                      <li key={`${pair.a}|${pair.b}`} className="px-4 py-3">
-                        <ShortPath path={pair.a} />
-                        <ShortPath path={pair.b} />
-                        <p className="tnum mt-1 text-sm text-ink-soft">
-                          Berubah bersama {formatNumber(pair.shared)}× · {pair.degree}% dari perubahan keduanya
-                        </p>
-                      </li>
-                    )}
-                  />
-                </div>
-              ) : (
-                <p className="mt-3 text-sm text-ink-soft">Tidak ada pasangan file yang sering berubah bersamaan.</p>
-              )}
-            </section>
-
-            <section>
-              <h3 className="font-bold">Paling sering diubah</h3>
-              <p className="text-sm text-ink-soft">
-                Kandidat{" "}
-                <a className={textLink} href="https://refactoring.guru/smells/divergent-change" target="_blank" rel="noreferrer">
-                  Divergent Change
-                </a>
-                : satu file diubah untuk banyak alasan berbeda.
-              </p>
-              {git.hotspots.length ? (
-                <div className="mt-3 overflow-hidden rounded-2xl border border-line/80">
-                  <ShowMore
-                    items={git.hotspots}
-                    limit={GIT_PREVIEW}
-                    noun="file"
-                    listClassName="divide-y divide-line/70"
-                    render={(spot) => (
-                      <li key={spot.file} className="px-4 py-3">
-                        <ShortPath path={spot.file} />
-                        <p className="tnum mt-1 text-sm text-ink-soft">
-                          {formatNumber(spot.revisions)} commit · {formatNumber(spot.authors)} orang · bersama{" "}
-                          {formatNumber(spot.partners)} file lain
-                        </p>
-                      </li>
-                    )}
-                  />
-                </div>
-              ) : (
-                <p className="mt-3 text-sm text-ink-soft">Belum ada file yang diubah lebih dari 4 kali.</p>
-              )}
-            </section>
-          </div>
-        </>
-      )}
-    </Card>
-  );
+/** Keterangan singkat cakupan riwayat git, di bawah judul daftar kategori. */
+function GitNote({ git }: { git: GitHistory | null | undefined }) {
+  if (git === undefined) return null; // kolom belum ada di database
+  if (!git) return <>Riwayat git belum dianalisis untuk scan ini.</>;
+  if (git.commits < MIN_GIT_COMMITS) {
+    return (
+      <>
+        Riwayat git belum dibaca: baru {formatNumber(git.commits)} commit kode aplikasi, butuh minimal{" "}
+        {MIN_GIT_COMMITS}.
+      </>
+    );
+  }
+  return <>Kandidat riwayat git dari {formatNumber(git.commits)} commit terakhir.</>;
 }
 
 /**
@@ -609,7 +518,7 @@ function FindingRow({ finding: f }: { finding: Finding }) {
       </div>
       <div className="flex flex-col items-end gap-1 pt-0.5 text-sm text-ink-soft">
         {f.severity && <SeverityTag severity={f.severity} />}
-        <span className="tnum whitespace-nowrap">{isCandidate(f.rule) ? "kandidat" : formatMinutes(f.effort_minutes)}</span>
+        <span className="tnum whitespace-nowrap">{isCandidate(f.rule) ? `kandidat · ${candidateSource(f.rule)}` : formatMinutes(f.effort_minutes)}</span>
       </div>
     </li>
   );

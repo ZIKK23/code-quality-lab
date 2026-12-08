@@ -51,8 +51,8 @@ const SMELLS = {
 } satisfies Record<string, Smell>;
 
 /**
- * Kandidat dari analisis struktur PHP (scanner/php-smells): rule "kandidat:<smell>".
- * Heuristik, jadi ditampilkan sebagai kandidat yang perlu dicek, bukan temuan pasti.
+ * Kandidat dari analisis struktur PHP (scanner/php-smells): rule "kandidat:<smell>", dan dari riwayat git:
+ * rule "git:<smell>". Heuristik, jadi ditampilkan sebagai kandidat yang perlu dicek, bukan temuan pasti.
  */
 const CANDIDATE_SMELLS: Record<string, Smell> = {
   "primitive-obsession": SMELLS.primitive,
@@ -73,7 +73,12 @@ const CANDIDATE_SMELLS: Record<string, Smell> = {
 };
 
 export function isCandidate(rule: string): boolean {
-  return rule.startsWith("kandidat:");
+  return rule.startsWith("kandidat:") || rule.startsWith("git:");
+}
+
+/** Asal kandidat, untuk label di baris temuan. */
+export function candidateSource(rule: string): string {
+  return rule.startsWith("git:") ? "riwayat git" : "struktur PHP";
 }
 
 // Rule di luar katalog Fowler tetap diberi nama jenisnya supaya jelas ini temuan apa.
@@ -143,7 +148,7 @@ export function smellForRule(rule: string): Smell {
   const [language, number = language] = rule.split(":");
   // Rule HTML/CSS punya penomoran sendiri, jadi jangan dicocokkan ke tabel PHP/JS.
   const lang = language.toLowerCase();
-  if (lang === "kandidat") return CANDIDATE_SMELLS[number] ?? OUTSIDE.other;
+  if (lang === "kandidat" || lang === "git") return CANDIDATE_SMELLS[number] ?? OUTSIDE.other;
   if (lang === "web") return OUTSIDE.html;
   if (lang === "css") return OUTSIDE.css;
   if (NAMING_RULES.has(number)) return OUTSIDE.naming;
