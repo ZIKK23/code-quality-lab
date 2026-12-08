@@ -136,32 +136,44 @@ function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
     splitFindings(findings);
   const shown = candidateSmells.slice(0, 2).join(", ");
   const examples = candidateSmells.length > 2 ? `${shown}, dan lainnya` : candidateSmells.join(" dan ");
+  // Sama dengan angka di daftar scan dan total kategori: SonarQube (katalog Fowler) + semua kandidat.
+  const total = fowlerCount + candidateCount;
   return (
     <>
       <p className={big}>
-        {fowlerCount ? (
+        {total ? (
           <>
-            Commit ini punya <strong className="font-extrabold">{formatNumber(fowlerCount)} code smell Fowler</strong>{" "}
-            dengan technical debt <strong className="font-extrabold">{formatMinutes(fowlerDebt)}</strong>.
+            Commit ini punya <strong className="font-extrabold">{formatNumber(total)} code smell Fowler</strong>
+            {fowlerDebt > 0 && (
+              <>
+                {" "}
+                dengan technical debt <strong className="font-extrabold">{formatMinutes(fowlerDebt)}</strong>
+              </>
+            )}
+            .
           </>
         ) : (
           <>
-            SonarQube <strong className="font-extrabold">tidak menemukan code smell Fowler</strong> di commit ini.
+            Scan ini <strong className="font-extrabold">tidak menemukan code smell Fowler</strong> di commit ini.
           </>
         )}
       </p>
+      {candidateCount > 0 && (
+        <p className="tnum mt-3 text-lg">
+          {fowlerCount > 0 && (
+            <>
+              <strong className="font-bold">{formatNumber(fowlerCount)} dari SonarQube</strong> dan{" "}
+            </>
+          )}
+          <strong className="font-bold">{formatNumber(candidateCount)} kandidat</strong> dari analisis{" "}
+          {candidateSources.join(" dan ")} ({examples}). Kandidat perlu dicek manual dan tidak dihitung ke debt.
+        </p>
+      )}
       {otherCount > 0 && (
         <p className="tnum mt-3 text-lg">
           Ditambah <strong className="font-bold">{formatNumber(otherCount)} temuan di luar katalog</strong> (HTML,
           penamaan, dan sejenisnya) senilai {formatMinutes(otherDebt)}. Total debt SonarQube{" "}
           <strong className="font-bold">{formatMinutes(scan.debt_minutes)}</strong>.
-        </p>
-      )}
-      {candidateCount > 0 && (
-        <p className="tnum mt-3 text-lg">
-          Analisis {candidateSources.join(" dan ")} juga menemukan{" "}
-          <strong className="font-bold">{formatNumber(candidateCount)} kandidat smell</strong> ({examples}) yang
-          perlu dicek manual. Kandidat tidak dihitung ke debt.
         </p>
       )}
     </>
