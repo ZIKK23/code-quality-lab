@@ -31,7 +31,9 @@ def detect(parsed):
         n = len(norm)
         for i in range(0, n - W + 1):
             win = norm[i:i + W]
-            if sum(1 for x in win if x == "$" or (x[:1].isalpha())) < MIN_IDS:
+            # "S"/"N" adalah pengganti literal string/angka (identifier sudah huruf kecil), jadi tidak
+            # dihitung: array data seperti daftar provinsi atau pesan validasi bukan kode yang terduplikasi.
+            if sum(1 for x in win if x == "$" or (x[:1].isalpha() and x not in ("S", "N"))) < MIN_IDS:
                 continue
             index[hash(tuple(win))].append((rel, i))
     dup_tokens = {rel: bytearray(len(v[1])) for rel, v in files.items()}

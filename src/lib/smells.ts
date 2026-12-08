@@ -55,6 +55,10 @@ const SMELLS = {
  * rule "git:<smell>". Heuristik, jadi ditampilkan sebagai kandidat yang perlu dicek, bukan temuan pasti.
  */
 const CANDIDATE_SMELLS: Record<string, Smell> = {
+  "long-method": SMELLS.longMethod,
+  "long-parameter-list": SMELLS.longParams,
+  "large-class": SMELLS.largeClass,
+  "duplicated-code": SMELLS.duplicate,
   "primitive-obsession": SMELLS.primitive,
   "data-clumps": SMELLS.dataClumps,
   "switch-statements": SMELLS.switches,

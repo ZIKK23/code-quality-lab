@@ -17,10 +17,12 @@ import clones  # noqa: E402
 import corpus  # noqa: E402
 import smells  # noqa: E402
 
-# Smell yang diambil. Duplicated Code, Long Method, Large Class, Long Parameter List, dan Comments
-# sudah dideteksi SonarQube. Parallel Hierarchies, Global Data, dan Mysterious Name tidak dipakai:
-# yang pertama aturannya khusus proyek asal, dua lainnya di luar katalog refactoring.guru.
+# Smell yang diambil. Long Method, Long Parameter List, Large Class, dan Duplicated Code ikut diambil karena
+# ambang SonarQube jauh lebih longgar (mis. parameter baru ditandai mulai 8). Comments sudah dari SonarQube.
+# Parallel Hierarchies, Global Data, dan Mysterious Name tidak dipakai: yang pertama aturannya khusus proyek
+# asal, dua lainnya di luar katalog refactoring.guru.
 KEEP = {
+    "long-method", "long-parameter-list", "large-class", "duplicated-code",
     "primitive-obsession", "data-clumps", "switch-statements", "temporary-field", "refused-bequest",
     "alternative-classes", "divergent-change", "shotgun-surgery", "lazy-class", "speculative-generality",
     "data-class", "feature-envy", "message-chains", "middle-man", "inappropriate-intimacy",

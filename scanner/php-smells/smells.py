@@ -12,6 +12,11 @@ BOILERPLATE = {"tablename", "rules", "attributelabels", "scenarios", "behaviors"
 RELATIONS = {"hasone", "hasmany", "belongsto", "belongstomany", "hasonethrough", "hasmanythrough",
              "morphto", "morphone", "morphmany", "morphtomany", "morphedbymany"}
 # Method framework yang parameternya wajib ada walau tidak dipakai.
+# Method deklaratif framework (Filament form/table, panel provider, aturan validasi): panjang karena berisi
+# konfigurasi berantai, bukan logika. Dilewati Long Method selama percabangannya sedikit.
+DECLARATIVE = {"configure", "form", "table", "panel", "schema", "infolist", "rules", "messages",
+               "attributes", "definition", "toarray"}
+DECLARATIVE_MAX_CC = 5
 FRAMEWORK_HOOKS = {"beforeaction", "rules", "behaviors", "handle", "authorize", "boot", "register",
                    "__invoke", "toarray", "via", "tomail", "broadcaston"}
 
@@ -115,6 +120,8 @@ def _class_findings(d, out, all_called):
     for m in ms:
         if m["abstract"]:
             continue
+        if m["name"].lower() in DECLARATIVE and m["cc"] <= DECLARATIVE_MAX_CC and framework_wired(d):
+            continue
         mp = None
         if m["sloc"] >= 250 or m["cc"] >= 40:
             mp = 1
@@ -160,7 +167,10 @@ def _class_findings(d, out, all_called):
         out.append(finding("large-class", d, min(cands), "high",
                            "SLOC %d / NOM %d / WMC %d" % (d["sloc"], d["nom"], d["wmc"]), ev))
     # ---- Long Parameter List
-    lp = [(m["nparams"], m) for m in ms if m["nparams"] >= 4]
+    # Constructor class framework (Event, Job, Controller) dilewati: parameternya injeksi dependency atau
+    # PHP 8 constructor promotion (parameter = property), bukan daftar argumen yang perlu dipecah.
+    lp = [(m["nparams"], m) for m in ms if m["nparams"] >= 4
+          and not (m["name"].lower() == "__construct" and framework_wired(d))]
     if lp:
         mx = max(x[0] for x in lp)
         pr = 2 if mx >= 7 else (3 if mx >= 5 else 4)

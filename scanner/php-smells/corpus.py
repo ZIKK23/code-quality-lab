@@ -11,7 +11,8 @@ ROOT = os.environ.get("SRC_ROOT") or os.getcwd()
 # (aturan yang sama dengan scan SonarQube di Code Quality Lab).
 SKIP_DIRS = {"vendor", "node_modules", "tests", "test", "__tests__", "storage", "public", "dist", "build",
              ".git", ".next", ".scannerwork", ".sonar-home"}
-SKIP_PATHS = ("bootstrap/cache/", "database/migrations/", "database/factories/", "database/seeders/")
+# Laravel: konfigurasi, bootstrap, dan isi folder database (migrasi, seeder, data demo) bukan kode aplikasi.
+SKIP_PATHS = ("bootstrap/", "config/", "database/")
 MAX_FILES = 2000
 MAX_BYTES = 512 * 1024
 

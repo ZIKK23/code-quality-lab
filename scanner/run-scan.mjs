@@ -40,6 +40,14 @@ const EXCLUSIONS = [
   "**/*Test.php",
 ].join(",");
 
+// Proyek Laravel: konfigurasi, bootstrap, dan isi folder database (migrasi, seeder, data demo) sebagian
+// besar bawaan framework atau data, bukan kode tulisan kelompok. Sama dengan analisis struktur PHP.
+const LARAVEL_EXCLUSIONS = ["config/**", "bootstrap/**", "database/**"];
+
+function exclusions() {
+  return existsSync(join(target, "artisan")) ? `${EXCLUSIONS},${LARAVEL_EXCLUSIONS.join(",")}` : EXCLUSIONS;
+}
+
 const target = process.argv[2];
 const scanId = process.env.SCAN_ID;
 const runUrl = process.env.RUN_URL;
@@ -138,7 +146,7 @@ function runScanner(token) {
       SCANNER_IMAGE,
       `-Dsonar.projectKey=${PROJECT}`,
       "-Dsonar.sources=.",
-      `-Dsonar.exclusions=${EXCLUSIONS}`,
+      `-Dsonar.exclusions=${exclusions()}`,
       "-Dsonar.working.directory=/usr/src/.scannerwork",
       "-Dsonar.scm.disabled=true",
       "-Dsonar.qualitygate.wait=false",
