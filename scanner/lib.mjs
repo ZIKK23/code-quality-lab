@@ -114,7 +114,9 @@ export function compactTrivy(report) {
 
 const SOURCE_FILE = /\.(php|js|jsx|mjs|cjs|ts|tsx|vue)$/i;
 const IGNORED_PATH =
-  /(^|\/)(vendor|node_modules|tests?|__tests__|dist|build|\.next|storage|public|bootstrap\/cache|database\/migrations)\//i;
+  /(^|\/)(vendor|node_modules|tests?|__tests__|dist|build|\.next|storage|public)\//i;
+// Folder root Laravel (konfigurasi, bootstrap, migrasi/seeder/data), sama dengan SonarQube & analisis struktur.
+const IGNORED_ROOT = /^(bootstrap|config|database)\//i;
 const IGNORED_NAME = /(\.test\.|\.spec\.|Test\.php$|\.min\.js$|\.d\.ts$|\.config\.(js|mjs|cjs|ts)$)/i;
 
 export const GIT_LIMITS = {
@@ -128,7 +130,7 @@ export const GIT_LIMITS = {
 };
 
 export function isAnalyzedSource(path) {
-  return SOURCE_FILE.test(path) && !IGNORED_PATH.test(path) && !IGNORED_NAME.test(path);
+  return SOURCE_FILE.test(path) && !IGNORED_PATH.test(path) && !IGNORED_ROOT.test(path) && !IGNORED_NAME.test(path);
 }
 
 /**

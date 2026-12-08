@@ -116,6 +116,9 @@ test("isAnalyzedSource hanya menghitung kode aplikasi", () => {
   assert.equal(isAnalyzedSource("src/cart.test.ts"), false);
   assert.equal(isAnalyzedSource("vendor/laravel/x.php"), false);
   assert.equal(isAnalyzedSource("database/migrations/2024_create.php"), false);
+  assert.equal(isAnalyzedSource("database/seeders/DemoSeeder.php"), false);
+  assert.equal(isAnalyzedSource("config/database.php"), false);
+  assert.equal(isAnalyzedSource("src/config/routes.ts"), true);
   assert.equal(isAnalyzedSource("README.md"), false);
   assert.equal(isAnalyzedSource("next.config.ts"), false);
 });
