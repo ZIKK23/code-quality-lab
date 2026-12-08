@@ -327,6 +327,32 @@ async function Results({ scan, findings, all }: { scan: Scan; findings: Finding[
               dan ambang metriknya bisa melewatkan kasus kecil. Periksa sendiri.
             </p>
             <SmellChips smells={undetected} />
+            <details className="group/fp mt-4 text-sm">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-sky-ink [&::-webkit-details-marker]:hidden">
+                Pola Laravel yang sengaja tidak dihitung (false positive)
+                <ChevronDown aria-hidden className="size-4 transition-transform group-open/fp:rotate-180" strokeWidth={2} />
+              </summary>
+              <p className="mt-2 max-w-[62ch] text-ink-soft">
+                Analisis struktur menilai dari angka, jadi pola wajar di Laravel bisa terbaca sebagai smell padahal
+                bukan. Pola berikut dilewati:
+              </p>
+              <ul className="mt-2 grid max-w-[62ch] list-disc gap-1.5 pl-5 text-ink-soft">
+                <li>
+                  <strong className="font-semibold text-ink">Lazy Class</strong>: Model, Exception, Event, Request,
+                  dan Provider yang kecil. Kecilnya disengaja; isinya diwarisi dari Laravel.
+                </li>
+                <li>
+                  <strong className="font-semibold text-ink">Message Chains</strong>: query builder seperti{" "}
+                  <code>Site::query()-&gt;where()-&gt;orderBy()-&gt;get()</code>. Semua panggilan ke objek yang
+                  sama, bukan rantai antar-objek.
+                </li>
+                <li>
+                  <strong className="font-semibold text-ink">Speculative Generality</strong>: parameter constructor
+                  bertanda <code>public</code>/<code>private</code> (PHP 8) dan method yang dipanggil otomatis oleh
+                  framework, misalnya hook Filament.
+                </li>
+              </ul>
+            </details>
           </div>
         )}
       </Card>
