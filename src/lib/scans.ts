@@ -28,6 +28,8 @@ export type Scan = {
   run_url: string | null;
   ncloc: number | null;
   code_smells: number | null;
+  /** Smell katalog Fowler: SonarQube + kandidat struktur PHP + kandidat riwayat git. */
+  fowler_smells?: number | null;
   debt_minutes: number | null;
   sqale_rating: string | null;
   duplicated_lines_density: number | null;

@@ -1,6 +1,8 @@
 import { env } from "@/lib/env";
+import { gitFindings } from "@/lib/git-findings";
 import { isScanPayload, sanitizeGitHistory, verifySignature } from "@/lib/scan-payload";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isFowlerSmell } from "@/lib/smells";
 
 // Dipanggil oleh workflow GitHub Actions (bukan oleh browser).
 // Keaslian dicek lewat tanda tangan HMAC dengan CALLBACK_SECRET.
@@ -92,11 +94,18 @@ export async function POST(request: Request) {
     })
     .eq("id", scan.id);
 
-  // Disimpan terpisah: kalau kolom git_history belum ada di database, hasil scan lain tetap tersimpan.
+  // Disimpan terpisah: kalau kolom git_history/fowler_smells belum ada di database, hasil scan lain tetap
+  // tersimpan.
   const git = sanitizeGitHistory(payload.git);
   if (git) {
     const { error } = await db.from("scans").update({ git_history: git }).eq("id", scan.id);
     if (error) console.error("git_history tidak tersimpan:", error.message);
+  }
+  // Jumlah yang tampil di daftar scan = jumlah di kategori halaman hasil (temuan "Di luar katalog" tidak).
+  const fowlerSmells = rows.filter((r) => isFowlerSmell(r.rule)).length + gitFindings(git).length;
+  {
+    const { error } = await db.from("scans").update({ fowler_smells: fowlerSmells }).eq("id", scan.id);
+    if (error) console.error("fowler_smells tidak tersimpan:", error.message);
   }
 
   return Response.json({ ok: true, stored: rows.length });

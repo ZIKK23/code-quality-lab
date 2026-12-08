@@ -14,6 +14,7 @@ import { TopBar } from "@/components/top-bar";
 import { Card, SeverityTag, StatusChip, textLink } from "@/components/ui";
 import { requireProfile } from "@/lib/auth";
 import { compareFindings } from "@/lib/compare";
+import { gitFindings, MIN_GIT_COMMITS } from "@/lib/git-findings";
 import { formatDateTime, formatNumber, shortSha, timeAgo } from "@/lib/format";
 import type { GitHistory } from "@/lib/scan-payload";
 import { getFindings, getPreviousScan, getScan, isStale, type Finding, type Scan } from "@/lib/scans";
@@ -394,33 +395,6 @@ function CategoryRow({ group, maxDebt }: { group: CategoryGroup; maxDebt: number
 
 const FINDING_PREVIEW = 5;
 const TRIVY_PREVIEW = 4;
-const MIN_GIT_COMMITS = 10;
-
-/**
- * Kandidat dari riwayat git dijadikan baris temuan (rule "git:<smell>") supaya tampil di kategori yang sama
- * dengan hasil SonarQube dan analisis struktur. Tidak disimpan per temuan, jadi tidak ikut perbandingan.
- */
-function gitFindings(git: GitHistory | null | undefined): Finding[] {
-  if (!git || git.commits < MIN_GIT_COMMITS) return [];
-  const base = { severity: null, line: null, effort_minutes: 0 };
-  const coupling = git.coupling.map((pair, i) => ({
-    ...base,
-    id: -1 - i,
-    rule: "git:shotgun-surgery",
-    file: pair.a,
-    message: `Sering berubah bersama ${pair.b}: ${formatNumber(pair.shared)}× bersamaan, ${pair.degree}% dari perubahan keduanya`,
-    fingerprint: `git|${pair.a}|${pair.b}`,
-  }));
-  const hotspots = git.hotspots.map((spot, i) => ({
-    ...base,
-    id: -10_001 - i,
-    rule: "git:divergent-change",
-    file: spot.file,
-    message: `Diubah di ${formatNumber(spot.revisions)} commit oleh ${formatNumber(spot.authors)} orang, bersama ${formatNumber(spot.partners)} file lain`,
-    fingerprint: `git|${spot.file}`,
-  }));
-  return [...coupling, ...hotspots];
-}
 
 /** Keterangan singkat cakupan riwayat git, di bawah judul daftar kategori. */
 function GitNote({ git }: { git: GitHistory | null | undefined }) {

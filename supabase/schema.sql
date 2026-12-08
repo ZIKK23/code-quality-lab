@@ -63,6 +63,7 @@ create table if not exists public.scans (
 
   -- analisis riwayat git (file yang sering berubah bersama + hotspot)
   git_history   jsonb,
+  fowler_smells integer,                 -- smell katalog Fowler (SonarQube + kandidat), untuk daftar scan
 
   created_at    timestamptz not null default now(),
   started_at    timestamptz,

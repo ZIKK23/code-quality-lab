@@ -148,6 +148,11 @@ const RULE_TO_SMELL: Record<string, Smell> = {
 // Aturan penamaan (nama class/function/variabel tidak sesuai konvensi).
 const NAMING_RULES = new Set(["S100", "S101", "S114", "S115", "S116", "S117", "S1542"]);
 
+/** Temuan masuk katalog Fowler / refactoring.guru (termasuk kandidat), bukan "Di luar katalog". */
+export function isFowlerSmell(rule: string): boolean {
+  return smellForRule(rule).category !== OUTSIDE_CATALOG;
+}
+
 export function smellForRule(rule: string): Smell {
   const [language, number = language] = rule.split(":");
   // Rule HTML/CSS punya penomoran sendiri, jadi jangan dicocokkan ke tabel PHP/JS.

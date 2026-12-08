@@ -78,7 +78,7 @@ function ScanRow({ scan }: { scan: Scan }) {
             <StatusChip status={status} />
             {scan.status === "done" && (
               <span className="font-semibold">
-                {formatNumber(scan.code_smells)} smell · {formatMinutes(scan.debt_minutes)}
+                {formatNumber(scan.fowler_smells ?? scan.code_smells)} smell · {formatMinutes(scan.debt_minutes)}
               </span>
             )}
           </span>
@@ -89,7 +89,7 @@ function ScanRow({ scan }: { scan: Scan }) {
         <span className="tnum hidden text-right md:block">
           {scan.status === "done" ? (
             <>
-              <span className="font-semibold">{formatNumber(scan.code_smells)}</span>
+              <span className="font-semibold">{formatNumber(scan.fowler_smells ?? scan.code_smells)}</span>
               <span className="block text-sm text-ink-soft">smell</span>
             </>
           ) : (
