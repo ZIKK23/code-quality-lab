@@ -69,6 +69,12 @@ const SEVERITY_STYLE: Record<string, string> = {
   MEDIUM: "bg-wait-soft text-wait",
   LOW: "bg-surface text-ink-soft",
   UNKNOWN: "bg-surface text-ink-soft",
+  // Prioritas kandidat smell (P1 paling mendesak).
+  P1: "bg-bad-soft text-bad",
+  P2: "bg-bad-soft text-bad",
+  P3: "bg-wait-soft text-wait",
+  P4: "bg-surface text-ink-soft",
+  P5: "bg-surface text-ink-soft",
 };
 
 const SEVERITY_LABEL: Record<string, string> = {
@@ -77,6 +83,11 @@ const SEVERITY_LABEL: Record<string, string> = {
   MEDIUM: "Sedang",
   LOW: "Rendah",
   UNKNOWN: "Lainnya",
+  P1: "P1 Mendesak",
+  P2: "P2 Tinggi",
+  P3: "P3 Sedang",
+  P4: "P4 Rendah",
+  P5: "P5 Minor",
 };
 
 // Skala lama SonarQube (dan BLOCKER/INFO di skala baru) disamakan ke empat tingkat di atas.

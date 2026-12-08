@@ -17,7 +17,7 @@ import { compareFindings } from "@/lib/compare";
 import { formatDateTime, formatNumber, shortSha, timeAgo } from "@/lib/format";
 import type { GitHistory } from "@/lib/scan-payload";
 import { getFindings, getPreviousScan, getScan, isStale, type Finding, type Scan } from "@/lib/scans";
-import { formatMinutes, MANUAL_SMELLS, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
+import { formatMinutes, isCandidate, MANUAL_SMELLS, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
 
 export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
   const profile = await requireProfile();
@@ -54,9 +54,17 @@ export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
 /** Pisahkan smell katalog Fowler dari temuan SonarQube lain (HTML, penamaan, dll.). */
 function splitFindings(findings: Finding[]) {
   const sum = (list: Finding[]) => list.reduce((n, f) => n + f.effort_minutes, 0);
-  const fowler = findings.filter((f) => smellForRule(f.rule).category !== OUTSIDE_CATALOG);
-  const other = findings.filter((f) => smellForRule(f.rule).category === OUTSIDE_CATALOG);
-  return { fowlerCount: fowler.length, fowlerDebt: sum(fowler), otherCount: other.length, otherDebt: sum(other) };
+  const sonar = findings.filter((f) => !isCandidate(f.rule));
+  const fowler = sonar.filter((f) => smellForRule(f.rule).category !== OUTSIDE_CATALOG);
+  const other = sonar.filter((f) => smellForRule(f.rule).category === OUTSIDE_CATALOG);
+  const candidates = findings.filter((f) => isCandidate(f.rule));
+  return {
+    fowlerCount: fowler.length,
+    fowlerDebt: sum(fowler),
+    otherCount: other.length,
+    otherDebt: sum(other),
+    candidateCount: candidates.length,
+  };
 }
 
 function ScanHeader({ scan, stale, findings }: { scan: Scan; stale: boolean; findings: Finding[] }) {
@@ -118,7 +126,7 @@ function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
     );
   }
 
-  const { fowlerCount, fowlerDebt, otherCount, otherDebt } = splitFindings(findings);
+  const { fowlerCount, fowlerDebt, otherCount, otherDebt, candidateCount } = splitFindings(findings);
   return (
     <>
       <p className={big}>
@@ -138,6 +146,13 @@ function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
           Ditambah <strong className="font-bold">{formatNumber(otherCount)} temuan di luar katalog</strong> (HTML,
           penamaan, dan sejenisnya) senilai {formatMinutes(otherDebt)}. Total debt SonarQube{" "}
           <strong className="font-bold">{formatMinutes(scan.debt_minutes)}</strong>.
+        </p>
+      )}
+      {candidateCount > 0 && (
+        <p className="tnum mt-3 text-lg">
+          Analisis struktur PHP juga menemukan{" "}
+          <strong className="font-bold">{formatNumber(candidateCount)} kandidat smell</strong> (Feature Envy, Data
+          Clumps, dan sejenisnya) yang perlu dicek manual. Kandidat tidak dihitung ke debt.
         </p>
       )}
     </>
@@ -302,7 +317,8 @@ async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) 
       <Card className="p-6 sm:p-8">
         <h2 className="text-lg font-bold tracking-tight">Perlu dianalisis manual</h2>
         <p className="mt-1 max-w-[62ch] text-ink-soft">
-          Smell berikut tidak bisa dideteksi SonarQube. Periksa sendiri di kode kelompok kalau relevan.
+          Smell berikut tidak bisa dideteksi pasti oleh SonarQube. Untuk repo PHP, sebagian muncul sebagai kandidat
+          di daftar kategori di atas; tetap periksa sendiri di kode kelompok.
         </p>
         <ul className="mt-4 flex flex-wrap gap-2">
           {MANUAL_SMELLS.map((smell) => (
@@ -360,7 +376,8 @@ function CategoryRow({ group, maxDebt }: { group: CategoryGroup; maxDebt: number
                 <h3 className="font-bold">
                   {smell.name}{" "}
                   <span className="tnum font-normal text-ink-soft">
-                    · {findings.length} temuan · {formatMinutes(debt)}
+                    · {findings.length} temuan ·{" "}
+                    {findings.every((f) => isCandidate(f.rule)) ? "kandidat, tanpa debt" : formatMinutes(debt)}
                   </span>{" "}
                   <RuleList findings={findings} />
                 </h3>
@@ -550,7 +567,7 @@ function FindingRow({ finding: f }: { finding: Finding }) {
       </div>
       <div className="flex flex-col items-end gap-1 pt-0.5 text-sm text-ink-soft">
         {f.severity && <SeverityTag severity={f.severity} />}
-        <span className="tnum whitespace-nowrap">{formatMinutes(f.effort_minutes)}</span>
+        <span className="tnum whitespace-nowrap">{isCandidate(f.rule) ? "kandidat" : formatMinutes(f.effort_minutes)}</span>
       </div>
     </li>
   );

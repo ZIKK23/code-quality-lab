@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { test } from "node:test";
 import {
   analyzeGitHistory,
+  candidateIssues,
   compactIssues,
   compactMeasures,
   compactTrivy,
@@ -152,4 +153,23 @@ ${files.join("\n")}
   assert.equal(result.commits, 0);
   assert.equal(result.skipped_large, 1);
   assert.deepEqual(result.coupling, []);
+});
+
+test("candidateIssues mengubah kandidat PHP jadi issue tanpa debt", () => {
+  const issues = candidateIssues({
+    findings: [
+      { smell: "feature-envy", class: "MapController", file: "app/Http/Controllers/MapController.php", line: 19,
+        priority: 3, measure: "1 methods; worst ATFD 10", evidence: ["sites: ATFD 10, LAA 0.00"] },
+      { smell: "Bad Smell!", file: "x.php", priority: 1 },
+      { smell: "data-class", file: "app/Models/A.php", priority: 9, measure: "3 of 3" },
+    ],
+  });
+  assert.equal(issues.length, 2);
+  assert.deepEqual(
+    { rule: issues[0].rule, severity: issues[0].severity, line: issues[0].line, effort: issues[0].effort_minutes },
+    { rule: "kandidat:feature-envy", severity: "P3", line: 19, effort: 0 },
+  );
+  assert.equal(issues[0].message, "MapController: 1 methods; worst ATFD 10 (sites: ATFD 10, LAA 0.00)");
+  assert.equal(issues[1].severity, "P5"); // prioritas di luar 1-5 jadi P5
+  assert.deepEqual(candidateIssues(null), []);
 });

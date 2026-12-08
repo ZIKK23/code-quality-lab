@@ -192,6 +192,35 @@ export function analyzeGitHistory(logText, existing, limits = GIT_LIMITS) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Kandidat smell dari analisis struktur PHP (scanner/php-smells, diadaptasi dari Code Smell
+// Explorer). Dikirim sebagai issue biasa dengan rule "kandidat:<smell>", prioritas P1-P5, dan
+// debt 0 menit: debt tetap angka SonarQube, kandidat hanya bahan untuk dicek manual.
+
+export const CANDIDATE_PREFIX = "kandidat:";
+const MAX_CANDIDATES = 500;
+
+export function candidateIssues(result) {
+  const list = Array.isArray(result?.findings) ? result.findings.slice(0, MAX_CANDIDATES) : [];
+  return list
+    .filter((f) => f && typeof f.smell === "string" && /^[a-z-]+$/.test(f.smell) && typeof f.file === "string")
+    .map((f) => {
+      const rule = `${CANDIDATE_PREFIX}${f.smell}`;
+      const detail = Array.isArray(f.evidence) && f.evidence[0] && f.evidence[0] !== f.measure ? ` (${f.evidence[0]})` : "";
+      const message = `${f.class ? `${f.class}: ` : ""}${f.measure ?? ""}${detail}`.slice(0, 500);
+      const priority = Number.isInteger(f.priority) && f.priority >= 1 && f.priority <= 5 ? f.priority : 5;
+      return {
+        rule,
+        severity: `P${priority}`,
+        message,
+        file: f.file,
+        line: Number.isInteger(f.line) ? f.line : null,
+        effort_minutes: 0,
+        fingerprint: fingerprint(rule, f.file, message),
+      };
+    });
+}
+
 export function sign(body, secret) {
   return `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
 }

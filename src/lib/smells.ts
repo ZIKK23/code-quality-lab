@@ -31,7 +31,50 @@ const SMELLS = {
   duplicate: { name: "Duplicate Code", category: "Dispensables", url: guru("duplicate-code") },
   deadCode: { name: "Dead Code", category: "Dispensables", url: guru("dead-code") },
   comments: { name: "Comments", category: "Dispensables", url: guru("comments") },
+  dataClumps: { name: "Data Clumps", category: "Bloaters", url: guru("data-clumps") },
+  temporaryField: { name: "Temporary Field", category: "Object-Orientation Abusers", url: guru("temporary-field") },
+  refusedBequest: { name: "Refused Bequest", category: "Object-Orientation Abusers", url: guru("refused-bequest") },
+  alternativeClasses: {
+    name: "Alternative Classes with Different Interfaces",
+    category: "Object-Orientation Abusers",
+    url: guru("alternative-classes-with-different-interfaces"),
+  },
+  divergentChange: { name: "Divergent Change", category: "Change Preventers", url: guru("divergent-change") },
+  shotgunSurgery: { name: "Shotgun Surgery", category: "Change Preventers", url: guru("shotgun-surgery") },
+  lazyClass: { name: "Lazy Class", category: "Dispensables", url: guru("lazy-class") },
+  dataClass: { name: "Data Class", category: "Dispensables", url: guru("data-class") },
+  speculative: { name: "Speculative Generality", category: "Dispensables", url: guru("speculative-generality") },
+  featureEnvy: { name: "Feature Envy", category: "Couplers", url: guru("feature-envy") },
+  intimacy: { name: "Inappropriate Intimacy", category: "Couplers", url: guru("inappropriate-intimacy") },
+  messageChains: { name: "Message Chains", category: "Couplers", url: guru("message-chains") },
+  middleMan: { name: "Middle Man", category: "Couplers", url: guru("middle-man") },
 } satisfies Record<string, Smell>;
+
+/**
+ * Kandidat dari analisis struktur PHP (scanner/php-smells): rule "kandidat:<smell>".
+ * Heuristik, jadi ditampilkan sebagai kandidat yang perlu dicek, bukan temuan pasti.
+ */
+const CANDIDATE_SMELLS: Record<string, Smell> = {
+  "primitive-obsession": SMELLS.primitive,
+  "data-clumps": SMELLS.dataClumps,
+  "switch-statements": SMELLS.switches,
+  "temporary-field": SMELLS.temporaryField,
+  "refused-bequest": SMELLS.refusedBequest,
+  "alternative-classes": SMELLS.alternativeClasses,
+  "divergent-change": SMELLS.divergentChange,
+  "shotgun-surgery": SMELLS.shotgunSurgery,
+  "lazy-class": SMELLS.lazyClass,
+  "speculative-generality": SMELLS.speculative,
+  "data-class": SMELLS.dataClass,
+  "feature-envy": SMELLS.featureEnvy,
+  "message-chains": SMELLS.messageChains,
+  "middle-man": SMELLS.middleMan,
+  "inappropriate-intimacy": SMELLS.intimacy,
+};
+
+export function isCandidate(rule: string): boolean {
+  return rule.startsWith("kandidat:");
+}
 
 // Rule di luar katalog Fowler tetap diberi nama jenisnya supaya jelas ini temuan apa.
 const OUTSIDE = {
@@ -100,6 +143,7 @@ export function smellForRule(rule: string): Smell {
   const [language, number = language] = rule.split(":");
   // Rule HTML/CSS punya penomoran sendiri, jadi jangan dicocokkan ke tabel PHP/JS.
   const lang = language.toLowerCase();
+  if (lang === "kandidat") return CANDIDATE_SMELLS[number] ?? OUTSIDE.other;
   if (lang === "web") return OUTSIDE.html;
   if (lang === "css") return OUTSIDE.css;
   if (NAMING_RULES.has(number)) return OUTSIDE.naming;
@@ -108,18 +152,18 @@ export function smellForRule(rule: string): Smell {
 
 /** Smell yang tidak terdeteksi otomatis. Ditampilkan sebagai pengingat analisis manual. */
 export const MANUAL_SMELLS: Smell[] = [
-  { name: "Data Clumps", category: "Bloaters", url: guru("data-clumps") },
-  { name: "Temporary Field", category: "Object-Orientation Abusers", url: guru("temporary-field") },
-  { name: "Refused Bequest", category: "Object-Orientation Abusers", url: guru("refused-bequest") },
-  { name: "Divergent Change", category: "Change Preventers", url: guru("divergent-change") },
-  { name: "Shotgun Surgery", category: "Change Preventers", url: guru("shotgun-surgery") },
-  { name: "Lazy Class", category: "Dispensables", url: guru("lazy-class") },
-  { name: "Data Class", category: "Dispensables", url: guru("data-class") },
-  { name: "Speculative Generality", category: "Dispensables", url: guru("speculative-generality") },
-  { name: "Feature Envy", category: "Couplers", url: guru("feature-envy") },
-  { name: "Inappropriate Intimacy", category: "Couplers", url: guru("inappropriate-intimacy") },
-  { name: "Message Chains", category: "Couplers", url: guru("message-chains") },
-  { name: "Middle Man", category: "Couplers", url: guru("middle-man") },
+  SMELLS.dataClumps,
+  SMELLS.temporaryField,
+  SMELLS.refusedBequest,
+  SMELLS.divergentChange,
+  SMELLS.shotgunSurgery,
+  SMELLS.lazyClass,
+  SMELLS.dataClass,
+  SMELLS.speculative,
+  SMELLS.featureEnvy,
+  SMELLS.intimacy,
+  SMELLS.messageChains,
+  SMELLS.middleMan,
 ];
 
 /** Menit → "1 jam 25 mnt" (1 hari kerja SonarQube = 8 jam). */

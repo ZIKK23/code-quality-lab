@@ -6,7 +6,8 @@ import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { analyzeGitHistory, compactIssues, compactMeasures, compactTrivy, GIT_LIMITS, sendCallback } from "./lib.mjs";
+import { fileURLToPath } from "node:url";
+import { analyzeGitHistory, candidateIssues, compactIssues, compactMeasures, compactTrivy, GIT_LIMITS, sendCallback } from "./lib.mjs";
 
 const SONAR = "http://localhost:9000";
 const PROJECT = "scan";
@@ -220,6 +221,22 @@ function runGitHistory() {
   }
 }
 
+// Kandidat smell dari struktur kode PHP (Feature Envy, Data Clumps, dll.). Kalau gagal atau repo
+// tidak punya PHP, scan tetap lanjut tanpa kandidat.
+function runPhpSmells() {
+  const script = fileURLToPath(new URL("./php-smells/run.py", import.meta.url));
+  try {
+    const output = execFileSync("python3", ["-I", "-B", script, target], {
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5 * 60_000,
+    });
+    return candidateIssues(JSON.parse(output.toString() || "{}"));
+  } catch {
+    return [];
+  }
+}
+
 async function main() {
   if (!target || !scanId) throw new Error("Pemakaian: SCAN_ID=... node run-scan.mjs <folder>");
 
@@ -245,6 +262,10 @@ async function main() {
   log("menganalisis riwayat git…");
   const git = runGitHistory();
 
+  log("menganalisis struktur kode PHP…");
+  const candidates = runPhpSmells();
+  log(`kandidat smell: ${candidates.length}`);
+
   log("menjalankan Trivy…");
   const trivy = compactTrivy(runTrivy());
 
@@ -254,7 +275,7 @@ async function main() {
     status: "done",
     run_url: runUrl,
     measures,
-    issues,
+    issues: [...issues, ...candidates],
     issues_truncated: truncated,
     trivy,
     git,
