@@ -33,6 +33,9 @@ const BEFORE: Seed[] = [
   ["javascript:S3776", "resources/js/pencarian.js", 9, "Refactor this function to reduce its Cognitive Complexity from 22 to the 15 allowed.", 12, "HIGH"],
   ["javascript:S1481", "resources/js/pencarian.js", 15, "Remove the declaration of the unused 'hasilLama' variable.", 5, "LOW"],
   ["javascript:S1128", "resources/js/app.js", 3, "Remove this unused import of 'axios'.", 1, "LOW"],
+  // Kandidat dari analisis struktur PHP (tanpa debt).
+  ["kandidat:feature-envy", "app/Http/Controllers/LaporanController.php", 24, "LaporanController: 1 methods: worst ATFD 9 (rekap: ATFD 9, LAA 0.10)", 0, "P3"],
+  ["kandidat:data-class", "app/Models/Denda.php", 9, "Denda: 6 accessor, 0 behaviour", 0, "P4"],
 ];
 
 // Setelah refactor: beberapa smell hilang, satu smell baru muncul.

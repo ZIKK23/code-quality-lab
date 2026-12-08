@@ -64,6 +64,8 @@ function splitFindings(findings: Finding[]) {
     otherCount: other.length,
     otherDebt: sum(other),
     candidateCount: candidates.length,
+    // Jenis smell kandidat, yang paling sering dulu (untuk contoh di headline).
+    candidateSmells: countBySmell(candidates).map(([name]) => name),
   };
 }
 
@@ -126,7 +128,9 @@ function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
     );
   }
 
-  const { fowlerCount, fowlerDebt, otherCount, otherDebt, candidateCount } = splitFindings(findings);
+  const { fowlerCount, fowlerDebt, otherCount, otherDebt, candidateCount, candidateSmells } = splitFindings(findings);
+  const shown = candidateSmells.slice(0, 2).join(", ");
+  const examples = candidateSmells.length > 2 ? `${shown}, dan lainnya` : candidateSmells.join(" dan ");
   return (
     <>
       <p className={big}>
@@ -151,8 +155,8 @@ function Headline({ scan, findings }: { scan: Scan; findings: Finding[] }) {
       {candidateCount > 0 && (
         <p className="tnum mt-3 text-lg">
           Analisis struktur PHP juga menemukan{" "}
-          <strong className="font-bold">{formatNumber(candidateCount)} kandidat smell</strong> (Feature Envy, Data
-          Clumps, dan sejenisnya) yang perlu dicek manual. Kandidat tidak dihitung ke debt.
+          <strong className="font-bold">{formatNumber(candidateCount)} kandidat smell</strong> ({examples}) yang
+          perlu dicek manual. Kandidat tidak dihitung ke debt.
         </p>
       )}
     </>
@@ -314,29 +318,67 @@ async function Results({ scan, findings }: { scan: Scan; findings: Finding[] }) 
 
       <div className="grid gap-6 lg:col-start-1 lg:row-start-2">
       <GitHistoryCard git={scan.git_history} />
-      <Card className="p-6 sm:p-8">
-        <h2 className="text-lg font-bold tracking-tight">Perlu dianalisis manual</h2>
-        <p className="mt-1 max-w-[62ch] text-ink-soft">
-          Smell berikut tidak bisa dideteksi pasti oleh SonarQube. Untuk repo PHP, sebagian muncul sebagai kandidat
-          di daftar kategori di atas; tetap periksa sendiri di kode kelompok.
-        </p>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {MANUAL_SMELLS.map((smell) => (
-            <li key={smell.name}>
-              <a
-                href={smell.url ?? undefined}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex rounded-full border border-line px-3 py-1.5 text-sm font-medium text-sky-ink transition-colors hover:bg-sky-soft"
-              >
-                {smell.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      <ManualCard findings={findings} git={scan.git_history} />
       </div>
     </div>
+  );
+}
+
+function SmellChips({ smells }: { smells: Smell[] }) {
+  return (
+    <ul className="mt-3 flex flex-wrap gap-2">
+      {smells.map((smell) => (
+        <li key={smell.name}>
+          <a
+            href={smell.url ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex rounded-full border border-line px-3 py-1.5 text-sm font-medium text-sky-ink transition-colors hover:bg-sky-soft"
+          >
+            {smell.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Smell yang tidak bisa dipastikan SonarQube, dipisah menurut hasil scan ini: yang sudah punya kandidat
+ * (analisis struktur PHP atau riwayat git) dan yang tidak terdeteksi otomatis sama sekali.
+ */
+function ManualCard({ findings, git }: { findings: Finding[]; git: Scan["git_history"] }) {
+  const flagged = new Set(findings.filter((f) => isCandidate(f.rule)).map((f) => smellForRule(f.rule).name));
+  if (git?.coupling.length) flagged.add("Shotgun Surgery");
+  if (git?.hotspots.length) flagged.add("Divergent Change");
+  const found = MANUAL_SMELLS.filter((s) => flagged.has(s.name));
+  const rest = MANUAL_SMELLS.filter((s) => !flagged.has(s.name));
+
+  return (
+    <Card className="p-6 sm:p-8">
+      <h2 className="text-lg font-bold tracking-tight">Perlu dicek manual</h2>
+      <p className="mt-1 max-w-[62ch] text-ink-soft">
+        SonarQube tidak bisa memastikan smell di bawah. Analisis struktur (khusus PHP) dan riwayat git hanya
+        memberi kandidat dari metrik, jadi keputusan akhirnya tetap dari membaca kode.
+      </p>
+      {found.length > 0 && (
+        <>
+          <h3 className="mt-5 font-semibold">Ada kandidat di scan ini</h3>
+          <p className="mt-0.5 text-sm text-ink-soft">Lihat file dan barisnya di kategori atau riwayat git di atas.</p>
+          <SmellChips smells={found} />
+        </>
+      )}
+      {rest.length > 0 && (
+        <>
+          <h3 className="mt-5 font-semibold">{found.length ? "Tidak terdeteksi otomatis" : "Belum ada kandidat"}</h3>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Bukan berarti bebas smell: analisis struktur hanya membaca kode PHP, dan ambang metriknya bisa
+            melewatkan kasus kecil. Periksa sendiri.
+          </p>
+          <SmellChips smells={rest} />
+        </>
+      )}
+    </Card>
   );
 }
 
