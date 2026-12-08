@@ -155,22 +155,6 @@ export function smellForRule(rule: string): Smell {
   return RULE_TO_SMELL[number] ?? OUTSIDE.other;
 }
 
-/** Smell yang tidak terdeteksi otomatis. Ditampilkan sebagai pengingat analisis manual. */
-export const MANUAL_SMELLS: Smell[] = [
-  SMELLS.dataClumps,
-  SMELLS.temporaryField,
-  SMELLS.refusedBequest,
-  SMELLS.divergentChange,
-  SMELLS.shotgunSurgery,
-  SMELLS.lazyClass,
-  SMELLS.dataClass,
-  SMELLS.speculative,
-  SMELLS.featureEnvy,
-  SMELLS.intimacy,
-  SMELLS.messageChains,
-  SMELLS.middleMan,
-];
-
 /** Menit → "1 jam 25 mnt" (1 hari kerja SonarQube = 8 jam). */
 export function formatMinutes(total: number | null | undefined): string {
   if (total == null) return "–";

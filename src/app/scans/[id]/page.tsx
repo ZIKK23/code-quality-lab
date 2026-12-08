@@ -17,7 +17,7 @@ import { compareFindings } from "@/lib/compare";
 import { formatDateTime, formatNumber, shortSha, timeAgo } from "@/lib/format";
 import type { GitHistory } from "@/lib/scan-payload";
 import { getFindings, getPreviousScan, getScan, isStale, type Finding, type Scan } from "@/lib/scans";
-import { candidateSource, formatMinutes, isCandidate, MANUAL_SMELLS, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
+import { candidateSource, formatMinutes, isCandidate, OUTSIDE_CATALOG, smellForRule, type Smell, type SmellCategory } from "@/lib/smells";
 
 export default async function ScanPage({ params }: PageProps<"/scans/[id]">) {
   const profile = await requireProfile();
@@ -285,8 +285,6 @@ async function Results({ scan, findings, all }: { scan: Scan; findings: Finding[
   const previousFindings = previous ? await getFindings(previous.id) : [];
   const groups = groupByCategory(all);
   const maxDebt = Math.max(1, ...groups.map((g) => g.debt));
-  const flagged = new Set(all.filter((f) => isCandidate(f.rule)).map((f) => smellForRule(f.rule).name));
-  const undetected = MANUAL_SMELLS.filter((s) => !flagged.has(s.name));
 
   // Urutan sumber: kategori → perbandingan & keamanan, supaya di layar sempit kartu perbandingan
   // langsung muncul setelah daftar kategori. Perbandingan hanya memakai temuan yang tersimpan per scan.
@@ -319,42 +317,6 @@ async function Results({ scan, findings, all }: { scan: Scan; findings: Finding[
         ) : (
           <p className="px-6 pt-2 pb-8 text-ink-soft sm:px-8">Tidak ada code smell yang ditemukan pada commit ini.</p>
         )}
-        {undetected.length > 0 && (
-          <div className="border-t border-line/70 px-6 py-5 sm:px-8">
-            <h3 className="font-semibold">Tidak terdeteksi otomatis</h3>
-            <p className="mt-0.5 max-w-[62ch] text-sm text-ink-soft">
-              Smell ini tidak muncul di scan, tapi bukan berarti tidak ada: analisis struktur hanya membaca kode PHP
-              dan ambang metriknya bisa melewatkan kasus kecil. Periksa sendiri.
-            </p>
-            <SmellChips smells={undetected} />
-            <details className="group/fp mt-4 text-sm">
-              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold text-sky-ink [&::-webkit-details-marker]:hidden">
-                Pola Laravel yang sengaja tidak dihitung (false positive)
-                <ChevronDown aria-hidden className="size-4 transition-transform group-open/fp:rotate-180" strokeWidth={2} />
-              </summary>
-              <p className="mt-2 max-w-[62ch] text-ink-soft">
-                Analisis struktur menilai dari angka, jadi pola wajar di Laravel bisa terbaca sebagai smell padahal
-                bukan. Pola berikut dilewati:
-              </p>
-              <ul className="mt-2 grid max-w-[62ch] list-disc gap-1.5 pl-5 text-ink-soft">
-                <li>
-                  <strong className="font-semibold text-ink">Lazy Class</strong>: Model, Exception, Event, Request,
-                  dan Provider yang kecil. Kecilnya disengaja; isinya diwarisi dari Laravel.
-                </li>
-                <li>
-                  <strong className="font-semibold text-ink">Message Chains</strong>: query builder seperti{" "}
-                  <code>Site::query()-&gt;where()-&gt;orderBy()-&gt;get()</code>. Semua panggilan ke objek yang
-                  sama, bukan rantai antar-objek.
-                </li>
-                <li>
-                  <strong className="font-semibold text-ink">Speculative Generality</strong>: parameter constructor
-                  bertanda <code>public</code>/<code>private</code> (PHP 8) dan method yang dipanggil otomatis oleh
-                  framework, misalnya hook Filament.
-                </li>
-              </ul>
-            </details>
-          </div>
-        )}
       </Card>
 
       <div className="grid gap-6">
@@ -362,25 +324,6 @@ async function Results({ scan, findings, all }: { scan: Scan; findings: Finding[
         <SecurityCard scan={scan} />
       </div>
     </div>
-  );
-}
-
-function SmellChips({ smells }: { smells: Smell[] }) {
-  return (
-    <ul className="mt-3 flex flex-wrap gap-2">
-      {smells.map((smell) => (
-        <li key={smell.name}>
-          <a
-            href={smell.url ?? undefined}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex rounded-full border border-line px-3 py-1.5 text-sm font-medium text-sky-ink transition-colors hover:bg-sky-soft"
-          >
-            {smell.name}
-          </a>
-        </li>
-      ))}
-    </ul>
   );
 }
 
