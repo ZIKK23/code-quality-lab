@@ -76,8 +76,6 @@ function splitFindings(findings: Finding[]) {
 function ScanHeader({ scan, stale, findings }: { scan: Scan; stale: boolean; findings: Finding[] }) {
   const repoUrl = `https://github.com/${scan.repo_owner}/${scan.repo_name}`;
   const done = scan.status === "done";
-  const duplication =
-    scan.duplicated_lines_density == null ? "–" : `${String(scan.duplicated_lines_density).replace(".", ",")}%`;
 
   return (
     <Card className="rise p-6 sm:p-8">
@@ -109,8 +107,8 @@ function ScanHeader({ scan, stale, findings }: { scan: Scan; stale: boolean; fin
         <div className="mt-7 border-t border-line/70 pt-6">
           <Headline scan={scan} findings={findings} />
           <p className="tnum mt-3 text-lg text-ink-soft">
-            Rating maintainability <strong className="font-bold text-ink">{scan.sqale_rating ?? "–"}</strong> ·
-            duplikasi <strong className="font-bold text-ink">{duplication}</strong> ·{" "}
+            {/* Duplikasi SonarQube tidak ditampilkan: bisa 0% padahal analisis struktur PHP menemukan Duplicate Code. */}
+            Rating maintainability <strong className="font-bold text-ink">{scan.sqale_rating ?? "–"}</strong> ·{" "}
             {formatNumber(scan.ncloc)} baris kode
           </p>
         </div>
